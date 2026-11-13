@@ -897,10 +897,10 @@ never media.
 | M8 | **A manifest travels with its folder.** Moving or renaming a dated folder moves its `__HASHES`, and nothing in it names the folder, so nothing is rewritten. Renaming a file inside invalidates that row (M5), not the manifest. |
 | M9 | **It carries no leading stamp** and is exempt from F-naming, as the other tool records in `__HASHES` are. It is not offered to a grouper or counted as a file of the event (N10a). |
 
-**Not built.** M1–M9 and S8 are decided and unimplemented. Only the name
-`__NAS_DUPLICATES` is in `taxonomy.py`, so the closed set (S1) and the standard
-agree. The writer, the archive index and the PC stage that parks a file are
-specified in `docs/NAS_ARCHIVE_INDEX_DESIGN.md`.
+**Built:** the writer, M1–M9 — `src/pipeline_stages/hash_manifest.py` (engine) and
+`tools/write_hash_manifests.py` (dry run by default, `--apply` writes). **Not built:** S8's
+parking, the archive index and the PC stage that parks a file; they are specified in
+`docs/NAS_ARCHIVE_INDEX_DESIGN.md`.
 ---
 
 ## 7. Tool obligations — `T`

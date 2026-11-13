@@ -124,7 +124,8 @@ MANUALLY_CURATED_KEYS = ("to_share", "shared", "people", "panoramas", "stereo_3d
                          "other", "processed")
 
 # Defined in the taxonomy but intentionally not generated yet.
-FUTURE_KEYS = ("hashes", "videos_to_rename")
+# ("hashes" left this list when hash_manifest.py began writing M1-M9 manifests.)
+FUTURE_KEYS = ("videos_to_rename",)
 
 
 def taxonomy_folder(config: dict, key: str) -> str:
