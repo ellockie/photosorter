@@ -25,24 +25,7 @@ machine-readable form of everything above it — parse that, not the prose.
 
 ---
 
-## 1. Path — `P`
-
-```text
-<ROOT>/<YYYY>/<NN>. <Month>/<dated folder>[/<dated folder>…][/<__SUBFOLDER>]
-<ROOT>/<YYYY>/__DUPLICATES                    <- legacy year-level pool (S7b), read only
-<ROOT>/<YYYY>/__LOGS                          <- year-level subfolder (§0.3), never walked
-```
-
-| ID | Rule |
-| --- | --- |
-| P1 | `<ROOT>` is configured per run. Only its four-digit `<YYYY>` children are in scope; every other root entry is a working area and MUST be left alone (see §0 below). |
-| P2 | Year folder name is exactly four digits. Nothing else at that level. |
-| P3 | Month folder is `NN. Month` — zero-padded number, dot, space, **fixed English** month name (`01. January` … `12. December`). Never locale-derived. |
-| P4 | Below a month folder, every directory MUST be a dated folder (§2) — leaf or group (§3) — an allowed subfolder (§4), or a parking area (§4.1). There is no fourth kind. |
-| P5 | The year and month a folder sits under MUST match the date in its own name, after the N7 day shift. A folder that does not is **moved to the year and month its own name states** — the leaf case of what C12 does for a group, and asked the same way: only under `--apply`, and only after the move has been reported in full and confirmed. One confirmation covers the run, not one per folder: a run is one year tree, and a question asked sixty times is a question that stops being read. The date is never invented (N6) — a name nobody can parse is reported and left where it is, and the year folder a move needs is created if it is not there. |
-| P6 | Directly under a year folder sit its **month folders**, optionally **one `__DUPLICATES`** (S7b — the legacy pool, still read), and optionally **one `__LOGS`** (§0.3). There is no fourth kind. A tool MUST NOT read either as a month folder, and MUST NOT walk into either looking for dated folders: what is in `__DUPLICATES` lost a name collision and is waiting for a person, not for the next pass, and `__LOGS` is tool bookkeeping no rule governs (J2). |
-
-### §0 Out of scope
+## 0. Scope — what is governed, and what is not
 
 Only `<YYYY>` trees are governed. A conforming tool MUST NOT descend into any
 other root entry or report its contents. Present at the root today:
@@ -55,7 +38,7 @@ other root entry or report its contents. Present at the root today:
 | `__LOGS` | Rename/restructure run journals (`_rename_journal_*.jsonl`, `_restructure_journal_*.jsonl`) for a run targeting the root itself. A run on a year tree journals under **that year** instead (J1) | Tool bookkeeping — see §0.3 |
 | `_Innych` | Media from other people, e.g. a second photographer at the same event | **Opt-in ingest source** — see §0.2 |
 
-### §0.1 `__PROCESSED` — derivatives to be reunited
+### 0.1 `__PROCESSED` — derivatives to be reunited
 
 Its contents are derivatives of shots that live in the archive, so they belong in
 their subject's `__EDITED` (or `__EXPORTED`, `__RESIZED`). Matching is by the
@@ -70,7 +53,7 @@ on.
 | D3 | Instead, **the dated folder supplies the date the filename lacks**: an unkeyed derivative MUST still come to rest inside the `__EDITED` of the event folder it belongs to, and its own name is kept byte for byte. The folder is then the only claim being made, and it is one a person made. That folder is a **leaf** (§3) — not because leaves are more precise but because a group may hold no `__EDITED` at all (C3), so there is no other legal resting place. |
 | D3a | **"Somewhere in the trip" is not an attribution.** A person who can name the group but not the day has not finished D4, and no rule here finishes it for them: the file stays in `__PROCESSED` and is reported every run until someone picks a leaf. Reporting the same file indefinitely is the intended behaviour, not a defect — it is the archive saying a decision is outstanding. |
 | D4 | Attributing an unkeyed derivative to an event is a **human decision**, not a tool's. Until someone makes it, the file stays in `__PROCESSED` and is reported. A tool MUST NOT distribute unkeyed derivatives by guesswork. |
-| D5 | D3 is the **second exemption from F1** (after V10): a file inside `__EDITED` may open with something other than a stamp. A compliance checker reports it as unkeyed, not as malformed. |
+| D5 | D3 is the **second exemption from F1** (after V10; F1 lists all three): a file inside `__EDITED` may open with something other than a stamp. A compliance checker reports it as unkeyed, not as malformed. |
 
 **Settled — v1.0.** This section used to ask whether event-level attribution
 was enough, or whether D3 should demand the sub-event folder. C3 answers it:
@@ -80,7 +63,7 @@ what happens to a derivative nobody can place that precisely. D3a says: nothing
 happens to it. It waits in `__PROCESSED`, reported, which is where D4 already
 put it.
 
-### §0.2 `_Innych` — other people's media
+### 0.2 `_Innych` — other people's media
 
 Photos from someone else at the same event — a partner's camera, a friend's
 phone. Wanted in the archive sometimes, for a fuller picture of the day; never
@@ -93,7 +76,7 @@ processed behind your back.
 | G3 | Once merged, the files are ordinary archive media — renamed, stamped and sorted by the normal rules, so they interleave with the event's own shots by capture time, which is the point of merging them at all. |
 | G4 | A merged file **carries an author marker** (F8). The camera symbol names the device, not the person: two people shooting the same model are indistinguishable by it, which is exactly the case merging creates. |
 
-### §0.3 `__LOGS` — run journals
+### 0.3 `__LOGS` — run journals
 
 `tools/restructure_archive.py` and `tools/canonicalise_timestamp_names.py` each
 append-only journal what an applied run did, so the run can be replayed
@@ -122,6 +105,25 @@ the one definition of what skips it; `tools/restructure_archive.py` calls both
 rather than restating the rule, `walk_bottom_up` skips the folder for every
 traversal built on it, and `tools/archive_compliance.py` exempts a year's own
 from P6 and reports any other under J4.
+
+---
+
+## 1. Path — `P`
+
+```text
+<ROOT>/<YYYY>/<NN>. <Month>/<dated folder>[/<dated folder>…][/<__SUBFOLDER>]
+<ROOT>/<YYYY>/__DUPLICATES                    <- legacy year-level pool (S7b); written only as a last resort
+<ROOT>/<YYYY>/__LOGS                          <- year-level subfolder (§0.3), never walked
+```
+
+| ID | Rule |
+| --- | --- |
+| P1 | `<ROOT>` is configured per run. Only its four-digit `<YYYY>` children are in scope; every other root entry is a working area and MUST be left alone (see §0). |
+| P2 | Year folder name is exactly four digits. Nothing else at that level. |
+| P3 | Month folder is `NN. Month` — zero-padded number, dot, space, **fixed English** month name (`01. January` … `12. December`). Never locale-derived. |
+| P4 | Below a month folder, every directory MUST be a dated folder (§2) — leaf or group (§3) — an allowed subfolder (§4), or a parking area (§4.1). There is no fourth kind. |
+| P5 | The year and month a folder sits under MUST match the date in its own name, after the N7 day shift. A folder that does not is **moved to the year and month its own name states** — the leaf case of what C12 does for a group, and asked the same way: only under `--apply`, and only after the move has been reported in full and confirmed. One confirmation covers the run, not one per folder: a run is one year tree, and a question asked sixty times is a question that stops being read. The date is never invented (N6) — a name nobody can parse is reported and left where it is, and the year folder a move needs is created if it is not there. |
+| P6 | Directly under a year folder sit its **month folders**, optionally **one `__DUPLICATES`** (S7b — the legacy pool, still read), and optionally **one `__LOGS`** (§0.3). There is no fourth kind. A tool MUST NOT read either as a month folder, and MUST NOT walk into either looking for dated folders: what is in `__DUPLICATES` lost a name collision and is waiting for a person, not for the next pass, and `__LOGS` is tool bookkeeping no rule governs (J2). |
 
 ---
 
@@ -166,7 +168,7 @@ because one misfiled stray must not rewrite the name of a day that was right.
 | N10 | ` - __TO_SPLIT__(<counts>)` | Day still to be split into sub-events. |
 | N10a | ` - __TO_SPLIT__([f=N_]EMPTY)[_<n>]` | Holds no files anywhere in its subtree. The counts it carried go — there is nothing left to count. `f` states how many hollow subfolders still stand. |
 | N10b | An `EMPTY` folder with no time takes `00.00.00`, so it still satisfies the full prefix of N1 rather than falling back to date-only. A folder emptied after it was named keeps its real time — N6 still forbids revising one. |
-| N11 | ` - __TO_LABEL__` | Still to be described. On a day, the whole tail. On a group, the description slot inside the brackets (`…___GROUP___[ __TO_LABEL__ ]___16.20.31_(n=3)`), which is where C1 puts a description whether or not there is one. It is a **question addressed to a person, not a description**: a tool reading a name must not treat it as one, or T7 would protect the one word meant to be replaced. Written by C16; removed the moment anything answers it. |
+| N11 | ` - __TO_LABEL__` | Still to be described. On a day, the whole tail. On a group, the description slot inside the brackets (`…___GROUP___[ __TO_LABEL__ ]___2026-07-15_(Wed)__16.20.31_(n=3)`), which is where C1 puts a description whether or not there is one. It is a **question addressed to a person, not a description**: a tool reading a name must not treat it as one, or T7 would protect the one word meant to be replaced. Written by C16; removed the moment anything answers it. |
 | N12 | ` - 1. ######` | Legacy placeholder. Read and converted to N10; never newly written. |
 | N13 | ` - ____GROUP____[(d=N)][ - <description>]`, ` - __CONTAINER__[…]` | Legacy spellings of N9, with the span welded to the prefix instead of closing the name. Read and converted; never newly written. See C15, C15a. v1.2's ` __GROUP[ … ] ___<end>` — N9 with a space before the marker and before the end — is legacy too (C15b). |
 
@@ -253,7 +255,7 @@ three words a narrow Explorer column wraps between (C15b).
 | ID | Rule |
 | --- | --- |
 | C1 | A dated folder holding ≥1 dated child folder MUST carry `___GROUP___[ <description> ]` **directly after its start stamp**, with no space between them, so it is distinguishable from a leaf at a glance and by regex: `2026-08-20_(Thu)__09.14.02___GROUP___[ Norway ]___2026-08-27_(Thu)__18.31.50_(n=7)`. The brackets are always written and always padded a space each side; an unnamed group carries N11 inside them rather than emptying them (C16). |
-| C1a | **An undated folder holding dated child folders is a group nobody stamped** — `Powrot\` beside a trip's days. Below month level, a conforming tool gives it the start stamp, marker and span its subtree states (C5–C9) and keeps its whole name as the description, verbatim (T7): `Powrot` → `2026-09-24_(Thu)__01.02.44___GROUP___[ Powrot ]___02.01.41_(n=2)`. **Special folders are never promoted**: anything `_`-prefixed (the taxonomy of §4, parking areas, `___OTHER`, the working folders of §0), and the legacy containers of §4 — they are structure, not events, and nothing beneath one is looked at. The year and month levels are structure too. If the start lands in another month, C12 applies. |
+| C1a | **An undated folder holding dated child folders is a group nobody stamped** — `Powrot\` beside a trip's days. Below month level, a conforming tool gives it the start stamp, marker and span its subtree states (C5–C9) and keeps its whole name as the description, verbatim (T7): `Powrot` → `2026-09-24_(Thu)__01.02.44___GROUP___[ Powrot ]___2026-09-24_(Thu)__02.01.41_(n=2)`. **Special folders are never promoted**: anything `_`-prefixed (the taxonomy of §4, parking areas, `___OTHER`, the working folders of §0), and the legacy containers of §4 — they are structure, not events, and nothing beneath one is looked at. The year and month levels are structure too. If the start lands in another month, C12 applies. |
 | C2 | A leaf dated folder MUST NOT carry the marker. Adding or removing the last dated child flips it; a conforming tool maintains it. |
 | C3 | **A group's contents are closed.** Exactly four kinds may sit in one: dated leaf folders, dated groups, at most one parking area of each kind (§4.1) — the `__EMPTY_SUBFOLDERS` holding the children it has emptied, the `__ORPHANS` holding companions whose subjects have gone — and at most one `__GEOLOCATIONS` (C3a). No media, no loose files of any kind, and no other taxonomy subfolder (§4) — a group has no files for an `__EXIF` or a `__RAW` to be about. |
 | C3a | **`__GEOLOCATIONS` is the one taxonomy subfolder a group may hold.** A track covering a fortnight in Norway is about the *group*, the way a sidecar is about one shot: filing it under the day it happens to start says something false, and cutting it into seven daily fragments edits a recording to fit the folders. So it is admitted here, and narrowly — geodata only (§8 `extensions.geodata`), never media, never a further subfolder — which leaves C3's real claim standing: a person or a tool that opens a group still finds nothing in it to review, rate, stamp or de-duplicate. A `.gpx` whose span fits inside one dated child belongs in **that child's** `__GEOLOCATIONS`; this one is for the tracks no single child can hold. It is *hand* in the sense of S3: recognised and preserved, never auto-populated — deciding a track spans a whole group is a reading of the track. Its contents are **excluded from the group's span and from its counts**, exactly as a parking area's are (H5, C14): a group states the extent of the photography it holds, and a track is a record of the trip, not a shot taken during it. |
@@ -269,11 +271,11 @@ three words a narrow Explorer column wraps between (C15b).
 | C12 | A group sits under the month folder of its **start** (P5). If the start moves (C5, C11) into another month or year, the group is renamed where it stands and then moves with it — but never silently: a folder holding a fortnight of someone's life changing month is too large a surprise for a batch pass, so a tool moves it only under `--apply` and only after naming the group, the month folder it is in and the one it is bound for, and getting a yes. One prompt per group; a run that is refused reports and moves on, and P5 stands violated until a person says yes or moves it by hand. The date is still never invented (N6); it is read off the contents, which is the one thing a group's own name is made of. |
 | C13 | A child's date MUST fall within the group's span ±1 day. A sub-event split near the day boundary can land on the neighbouring date; anything further is a violation. |
 | C14 | Of the count letters (§2) only `n` — nested dated children — is ever written on a group. `i`/`v` cannot occur, C3 having removed them; `e`/`c`/`s`/`w` describe files a group does not hold. The one thing it may hold, a trip-wide track in `__GEOLOCATIONS` (C3a), is **not counted**: it would show up as `s`, and `s` exists to warn that files are hiding below the top level where a reviewer will not meet them. A track is not hiding. It is filed. |
-| C16 | **A group nobody has named says so.** Its description comes from one of three places, in this order: a person (the group's own description, or the label it carried before it had children — never re-derived, T7); **agreement among its children**, when every direct dated child carries the same description, which invents nothing and is adopted verbatim; or, failing both, N11's `__TO_LABEL__` in the description slot. Anything short of unanimity — one child unnamed, or two disagreeing — is a name the tool would be making up, and N6's refusal to derive a date from contents is the same refusal one step over. The marker is deliberately **not sticky**: it is re-asked on every run, so a group picks up a name the moment its children agree on one or a person types one in. |
+| C15 | `__CONTAINER__` is the **oldest legacy spelling** of this marker. No tool ever wrote one — §3 proposed it and nothing implemented it — so the rename costs no folder on disk anything; a folder carries one only because a person typed it, or because a third party read this document at v0.8. It MUST still be **read** and converted; it MUST NOT be newly **written**, the same read-old/write-new rule as N5 and S5. |
 | C15a | **Everything the pre-v1.2 name was** is a legacy spelling — read-old/write-new, the same rule as N5 and C15. All of it MUST still parse and none of it is written again: the `#` opener and the span welded to the start stamp (`…__09.14.02#2026-08-27…`); the `____GROUP____` marker opening a ` - ` tail with the description after it; `(d=N)` for the count; and the abbreviated ends `#27`, `#09-11` and `#2027-01-03`, with or without a `__HH.MM.SS` after them. A name is read in whichever shape it arrives and written back in the current one, which is the whole of the migration — there is nothing to convert but the names, and the run that touches a subtree rewrites them anyway (C11). |
 | C15b | **v1.2's spaced spelling** is legacy too — ` __GROUP[ <description> ] ___<end>_(n=N)`, today's four parts with a space before the marker and another before the end. Read-old/write-new: it MUST still parse, either space alone included, and it is never written again. The two differ in nothing but the spaces, so a name converts by losing them the next time a run touches its subtree (C11); a group's order among its siblings does not change, because the start stamp in front of it is fixed-width. |
 | C15c | **v1.3–v1.5's spelling** is legacy too — `___GROUP_[ <description> ]` (one underscore short of today's marker) and a **time-only** end `___HH.MM.SS` on a single-day group. Read-old/write-new: both MUST still parse and are never written again; the next run that touches the subtree (C11) rewrites the name with `___GROUP___` and the full end. |
-| C15 | `__CONTAINER__` is the **oldest legacy spelling** of this marker. No tool ever wrote one — §3 proposed it and nothing implemented it — so the rename costs no folder on disk anything; a folder carries one only because a person typed it, or because a third party read this document at v0.8. It MUST still be **read** and converted; it MUST NOT be newly **written**, the same read-old/write-new rule as N5 and S5. |
+| C16 | **A group nobody has named says so.** Its description comes from one of three places, in this order: a person (the group's own description, or the label it carried before it had children — never re-derived, T7); **agreement among its children**, when every direct dated child carries the same description, which invents nothing and is adopted verbatim; or, failing both, N11's `__TO_LABEL__` in the description slot. Anything short of unanimity — one child unnamed, or two disagreeing — is a name the tool would be making up, and N6's refusal to derive a date from contents is the same refusal one step over. The marker is deliberately **not sticky**: it is re-asked on every run, so a group picks up a name the moment its children agree on one or a person types one in. |
 
 ```text
 2026\
@@ -285,27 +287,29 @@ three words a narrow Explorer column wraps between (C15b).
             __RAW\
                 2026-07-15_(Wed)__08.14.02__RAW__f1.7__…__SG23U.ARW
                 __EXIF\                      <- sidecar for the RAW beside it (X11)
-        2026-07-15_(Wed)__14.02.55___GROUP___[ pier ]___16.20.31_(n=1)\
+        2026-07-15_(Wed)__14.31.09___GROUP___[ pier ]___2026-07-15_(Wed)__16.20.31_(n=1)\
             2026-07-15_(Wed)__14.31.09 - the gulls\
-        2026-07-16_(Thu)__09.10.44 - __TO_LABEL__
-            __GEOLOCATIONS\                  <- the day's track, inside the day (C3)
+        2026-07-16_(Thu)__09.10.44 - __TO_LABEL__\
+            __GEOLOCATIONS\                  <- the day's track, inside the day (§4)
         __EMPTY_SUBFOLDERS\                  <- sub-events this group has emptied (H2)
             2026-07-17_(Fri)__00.00.00 - __TO_SPLIT__(EMPTY)
-    __EMPTY_SUBFOLDERS\                      <- days this MONTH has emptied (H2)
-    2026-08-20_(Thu)__09.14.02___GROUP___[ Norway ]___2026-08-27_(Thu)__18.31.50_(n=7)\
-        2026-08-20_(Thu)__09.14.02 - flight and Bergen
-        2026-08-21_(Fri)__07.30.11___GROUP___[ the fjords ]___2026-08-23_(Sun)__19.02.44_(n=3)\
-            2026-08-21_(Fri)__07.30.11 - Nærøyfjord
-            2026-08-22_(Sat)__06.55.02 - Flåm
-            2026-08-23_(Sun)__08.11.19 - the drive north
-        2026-08-27_(Sat)__11.02.09 - going home
-        __GEOLOCATIONS\                    <- the whole trip's track (C3a)
     2026-07-18_(Sat)__11.03.27 - __TO_SPLIT__(i=79_v=2_w=1)\
         2026-07-18_(Sat)__11.03.27__fNA__T---__LNA__I---s__SG23U.mp4
         __EXIF\                              <- stills and videos share it (V3)
         __VIDEOS_TO_RENAME\
             __TO_RENAME__VID_0034.mp4
             __EXIF\                          <- travels with the video (V8c)
+    __EMPTY_SUBFOLDERS\                      <- days this MONTH has emptied (H2)
+  08. August\                               <- a group sits under the month of its start (C12)
+    2026-08-20_(Thu)__09.14.02___GROUP___[ Norway ]___2026-08-27_(Thu)__18.31.50_(n=7)\
+        2026-08-20_(Thu)__09.14.02 - flight and Bergen
+        2026-08-21_(Fri)__07.30.11___GROUP___[ the fjords ]___2026-08-23_(Sun)__19.02.44_(n=3)\
+            2026-08-21_(Fri)__07.30.11 - Nærøyfjord
+            2026-08-22_(Sat)__06.55.02 - Flåm
+            2026-08-23_(Sun)__08.11.19 - the drive north
+        2026-08-27_(Thu)__11.02.09 - going home
+        …                                  <- four more days
+        __GEOLOCATIONS\                    <- the whole trip's track (C3a)
 ```
 
 ### Implemented
@@ -351,11 +355,11 @@ Inside a dated folder, exactly these are permitted. All optional.
 | `__TO_SHARE` | Queued for sharing — not yet sent | hand |
 | `__3D` | Stereo / 3D captures (MPO etc.) | hand |
 | `___OTHER` | Fits nowhere else — **three** leading underscores | hand |
-| `__DUPLICATES` | Burst discards, unused brackets, accidental duplicates a person put here, and the **byte-identical** collision losers a tool parks — S7. Never a `_DIFF` pair (F4c). A year-level one is still **read** (S7b) but no longer written | tool |
+| `__DUPLICATES` | Burst discards, unused brackets, accidental duplicates a person put here, and the **byte-identical** collision losers a tool parks — S7. Never a `_DIFF` pair (F4c). A year-level one is still **read**, and written only as the last resort S7b names | tool |
 | `__EDITED` | Non-destructive edits and masters — `.xmp`, `.psd`, high-bit `.tif` | tool |
 | `__EXIF` | `._exif` sidecars, JSON camera logs | tool |
 | `__EXPORTED` | Full-resolution exports for print/archive | tool |
-| `__GEOLOCATIONS` | `.gpx` tracks and other event geodata | tool |
+| `__GEOLOCATIONS` | `.gpx` tracks and other event geodata | tool (a group's own is *hand* — C3a) |
 | `__HASHES` | Content hashes / integrity records — the folder's one hash manifest, `manifest.tsv`. See M1–M9 | tool |
 | `__NAS_DUPLICATES` | Files proved byte-identical to a copy already held in the permanent archive on the NAS — S8. Not a collision loser (that is `__DUPLICATES`, S7): the twin is elsewhere, not beside it | tool |
 | `__OCR` | Text recognised out of an image — `.OCR.txt`. See X15 | tool |
@@ -376,19 +380,19 @@ Inside a dated folder, exactly these are permitted. All optional.
 | S2 | Subfolders MUST NOT nest inside each other, with one exception: a folder holding media may hold its subjects' sidecar folders, `__EXIF`, `__PREVIEWS`, `__OCR` and `__VIDEOS_EXTRACTED` (X10–X16). So `__RAW\__EXIF\` is legal and `__RAW\__EDITED\` is not. |
 | S3 | Folders marked *hand* are recognised and preserved but MUST NEVER be populated automatically. |
 | S4 | A tool MUST read these names from §8, not restate them as literals. |
-| S5 | **No video folder in the ordinary case.** A datable video is a representative at the top level (V1). `__VIDEOS` and `__EXTRACTED_VIDEOS` were an earlier arrangement: they are **read** — recognised case-insensitively as taxonomy folders so an existing Windows archive is not reported as malformed and its companions can still be reunited — and **never written**, the same read-old/write-new rule N5 applies to timestamps. The restructure migration drains `__VIDEOS` per V12; `__EXTRACTED_VIDEOS` remains only recognised. |
+| S5 | **No video folder in the ordinary case.** A datable video is a representative at the top level (V1). `__VIDEOS` and `__EXTRACTED_VIDEOS` were an earlier arrangement: they are **read** — recognised case-insensitively as taxonomy folders so an existing Windows archive is not reported as malformed and its companions can still be reunited — and **never written**, the same read-old/write-new rule N5 applies to timestamps. The restructure migration drains `__VIDEOS` per V12; `__EXTRACTED_VIDEOS` remains only recognised. Two renamed folders are read the same way and never written: `__EXTRACTED` (now `__RAW_EXTRACTED_JPGS`) and `__2_SHARE` (now `__TO_SHARE`). |
 | S6 | `__PROCESSED` inside a dated folder is the **resting place a person chose** for derivatives the root `__PROCESSED` held (§0.1). It is recognised and preserved and, being *hand* (S3), never written to: D3 still routes what a tool can key automatically into `__EDITED`. Its files travel with their subject like any other subfolder's when an event is split. |
 | S7 | **A collision loser is parked in the `__DUPLICATES` of the dated folder its subject sits in** (F4, L3, and the placement rules of §6). **A loser here means a file proved to be a byte-identical copy of another** — a `_DUPE`, or a companion that lost its place to an identical one. A pair whose bytes differ is not parked (F4c): it is a question about the event, and it is asked where the event is looked at — the timestamped event folder, never a group and never the year. A loser parked beside the file whose name it lost stays with its own event: it travels when that event is moved, renamed or regrouped; it is reviewed alongside the shots it belongs to; and it survives the year tree being reorganised around it. It shares the folder with what the table describes — burst discards and unused brackets a person put there — because both are the same thing to a reviewer: a file from this event that is not the representative. |
 | S7a | **A group never holds one.** C3 allows a group no files but geodata, so a tool resolving where to park climbs past a group to the dated folder below it. |
-| S7b | **`<YYYY>\__DUPLICATES` is read, never written.** Earlier versions pooled a whole year's losers there, and an existing archive still has one; it is recognised as a legal year child (P6) and MUST NOT be reported as malformed. Nothing drains it automatically — where each of those files belongs is a decision for a person (L5). The pooling was reversed because it optimised the wrong thing: counting a year's losers got easier, and putting any one of them back got impossible, since two folder levels from its event nothing but the file's own name says where it came from. |
+| S7b | **`<YYYY>\__DUPLICATES` is read, and written only as a last resort.** The one loser a tool still parks there is one whose subject sits in **no dated folder at all**, so there is no event to park it beside (S7); nothing else is ever added to it. Earlier versions pooled a whole year's losers there, and an existing archive still has one; it is recognised as a legal year child (P6) and MUST NOT be reported as malformed. Nothing drains it automatically — where each of those files belongs is a decision for a person (L5). The pooling was reversed because it optimised the wrong thing: counting a year's losers got easier, and putting any one of them back got impossible, since two folder levels from its event nothing but the file's own name says where it came from. |
 | S8 | **`__NAS_DUPLICATES` holds a file proved byte-identical to a copy that is already in the permanent archive** — equal size and equal digest, confirmed by the archive index at the moment of parking, which also checks that the twin is still on disk (M7). It is parked in the dated folder its subject sits in, the placement S7 gives a collision loser and for the same reason: it stays with its event. It is a separate folder from `__DUPLICATES` because the two answer different questions: a `__DUPLICATES` file has its twin beside it, a `__NAS_DUPLICATES` file has its twin on another machine, and a reviewer must be able to tell which. Parked, never deleted (T1). Excluded from the manifest and from the archive index (M2), or a parked file would make its own twin look already safe. |
 
 ### Implemented
 
 `src/pipeline_stages/taxonomy.py` is the single definition (T8/S4).
 `default_config()` writes no `taxonomy` block, so there is nothing to keep in
-step with it; `LEGACY_TAXONOMY` in the same module carries the two retired names
-for S5. Videos are routed to the top level by `folder_sorting.py`.
+step with it; `LEGACY_TAXONOMY` in the same module carries the four retired names
+of S5 (§8 `subfolders.legacy`). Videos are routed to the top level by `folder_sorting.py`.
 
 S7 is implemented: `duplicates_folder` in `tools/restructure_archive.py` answers
 "where does a collision loser go" with the `__DUPLICATES` of the **dated folder
@@ -495,9 +499,7 @@ the restructure tool. The names are read through `legacy_container_targets` in
 `taxonomy.py`, which honours `config.json`'s `legacy.subfolders` (T8/S4). An
 emptied container is parked only after a recursive file check returns empty.
 
----
-
-### Settled — v1.0
+### 4.3 Settled — v1.0
 
 The questions this section carried are answered, and each answer is a rule
 above rather than a note here. They keep the numbers they were asked under, so
@@ -512,7 +514,8 @@ settled in earlier versions and struck then.
   where it came from, and the pooled folder survives no reorganisation of the
   year around it. Parked beside the file whose name it lost, a loser travels
   with its event and is reviewed with the shots it belongs to. The year-level
-  folder is kept readable and is never written again (S7b).
+  folder is kept readable, and is written only for a loser that has no dated
+  folder to be parked in (S7b).
 - **Q4 — where does a whole trip's `.gpx` go?** In the group's own
   `__GEOLOCATIONS` — C3a. It is the single exception to "a group holds no
   files", and it is drawn narrowly: geodata only, excluded from the span and
@@ -550,7 +553,7 @@ prompted migrations. Unknown or ambiguous attribution is still reported.
 ## 5. Files — `F`
 
 ```text
-YYYY-MM-DD_(Ddd)__HH.MM.SS[.<sss>][__RAW]__f<ap>__T<exp>__L<focal>__I<iso>__<CAM>[_<n>][_RAW][_EXT][_EDT].<ext>
+YYYY-MM-DD_(Ddd)__HH.MM.SS[.<sss>][__RAW]__f<ap>__T<exp>__L<focal>__I<iso>__<CAM>[__@<AUTHOR>][_<n>][_HAS_RAW|_FROM_RAW][_HAS_EDIT].<ext>
 
 2026-08-14_(Fri)__15.32.01__f1.7__T1_180__L23.0.eq__I12__SG23U.jpg
 2026-08-14_(Fri)__15.32.01__RAW__f8.0__T1_250__L50__I100__6D.CR2
@@ -560,7 +563,7 @@ YYYY-MM-DD_(Ddd)__HH.MM.SS[.<sss>][__RAW]__f<ap>__T<exp>__L<focal>__I<iso>__<CAM
 
 | ID | Rule |
 | --- | --- |
-| F1 | The **leading timestamp** follows §2 exactly — same canonical form written, same historical forms read. It is the archive's join key: sidecars, RAWs and videos find their representative by it. A tool that renames files MUST preserve or correctly rewrite it. One exemption exists: a `__TO_RENAME__`-tagged file (V10). |
+| F1 | The **leading timestamp** follows §2 exactly — same canonical form written, same historical forms read. It is the archive's join key: sidecars, RAWs and videos find their representative by it. A tool that renames files MUST preserve or correctly rewrite it. **Three kinds of file are exempt**, and §8 `files.leading_stamp_exemptions` is the list: a `__TO_RENAME__`-tagged file (V10), an unkeyed derivative in `__EDITED` (D5) and a hash manifest (M9). A parked orphan is not a fourth: H10's numeric prefix sits in front of a stamp that is still there. |
 | F2 | `RAW__` after the timestamp marks a RAW file. RAW extensions are **uppercase**; lossy extensions **lowercase**. |
 | F3 | Semantic suffixes announce how the shot was taken and what else exists, in this fixed order: `_HAS_RAW` **or** `_FROM_RAW`, then `_HAS_EDIT`. Extension follows all of them. `_HAS_*` names a sibling elsewhere; `_FROM_*` names this file's own provenance. |
 | F3a | The two RAW suffixes are **mutually exclusive**: `_FROM_RAW` already says a RAW exists, so it never carries `_HAS_RAW` as well. |
@@ -573,8 +576,74 @@ YYYY-MM-DD_(Ddd)__HH.MM.SS[.<sss>][__RAW]__f<ap>__T<exp>__L<focal>__I<iso>__<CAM
 | F4c-i | **It follows that the uncontested name is free, and must stay free.** A tool looking for the file already holding a shot's name MUST also look for the `_DIFF` family made from it — asking only "is this name taken?" files a third copy under a name the pair has already vacated, and leaves the folder showing one confident representative beside two files marked as questions. This is F9c-ii's rule applied to a second way the same name can be spelled. |
 | F4c-ii | **`_DIFFERS_<md5>_<n>` was the earlier spelling of `_DIFF`** and MUST still be **read** — the N5 rule again — and MUST NOT be newly written. A repair pass cannot fix a name it cannot parse. |
 | F5 | **One representative per shot at the top level, at most.** Every other version of the shot goes in a subfolder. |
-| F6 | A camera-produced image is the preferred representative. For a RAW-only shot one selected extraction may stand in; the others go to `__EXTRACTED`. |
+| F6 | A camera-produced image is the preferred representative. For a RAW-only shot one selected extraction may stand in; the others go to `__RAW_EXTRACTED_JPGS`. |
 | F7 | RAW originals, sidecars, edits, exports, resizes and duplicates MUST NOT sit at the top level. *Why:* the top level is what a grouper GUI shows and what `i`/`v` count. A file in a subfolder is a file the reviewer never sees — which is what `s` exists to announce. |
+
+### 5.1 Videos — `V`
+
+A video is media, not a companion. Where its own metadata can date it, it is
+named and placed exactly like a still and needs no rules of its own; §5.1 exists
+for the case a still almost never hits — a container format that carries no usable
+capture time.
+
+```text
+2026-07-15_(Wed)__14.22.30__fNA__T---__LNA__I---s__SG23U.mp4   dated from its own metadata
+__TO_RENAME__VID_20150612_004411.mp4                           undatable; tagged, in __VIDEOS_TO_RENAME
+```
+
+| ID | Rule |
+| --- | --- |
+| V1 | A video whose capture time is readable from its own metadata is a **representative** (F5). It sits at the **top level beside the images**, named by the F-grammar, and MUST NOT be routed into a subfolder. It counts into `v`. |
+| V2 | Fields the format does not carry take the placeholder tokens the grammar already defines — `fNA`, `T---`, `LNA`, `I---s`, `NOID` — rather than being omitted. The token count is what keeps the name parseable by position. |
+| V3 | **A video's sidecar is not segregated by media kind.** A top-level video sits in the dated folder, so by X10 its sidecar goes in that folder's `__EXIF`, beside the images' — named per X1 (`clip.mp4._exif`). A tool MUST NOT create a video-only sidecar folder alongside it. |
+| V4 | **A capture time is never invented.** A video whose own metadata gives no usable one is not dated from its neighbours, its position, or its file times. A stamp in the canonical form is a claim that the camera recorded that moment; a derived one is indistinguishable from a read one once written, and the archive would carry a fact it never had. |
+| V5 | Such a video is **tagged and moved** instead (V8) and left for a person. Interpolating from the surrounding stills is a reasonable idea and may come back — see the reserved `__EST__` marker below — but not as an automatic rewrite of a name that is meant to be evidence. |
+| V8 | A video with no usable capture time of its own MUST NOT be guessed at. It is **tagged and moved**: the name becomes `__TO_RENAME__<original name>` and the file goes to **`__VIDEOS_TO_RENAME`**. The run **warns**, and the folder carries `w=N` in its count bracket so the backlog is visible in Explorer without opening anything. |
+| V8a | The tag is a **prefix**, and the original name follows it **byte for byte** — that name is the only remaining evidence of the file's identity, and often holds the real time in a form nothing could parse. Stripping a known prefix recovers it exactly; no other part of the name is touched. |
+| V8b | Tag **and** folder, not either alone. The folder is positional and is lost the moment the file is dragged elsewhere; the tag travels with the file and says what is wrong with it wherever it ends up. A tool finding a `__TO_RENAME__` file outside `__VIDEOS_TO_RENAME` MUST report it rather than assume it was resolved. |
+| V8c | A tagged video's sidecar and previews travel **with it**, landing in `__VIDEOS_TO_RENAME\__EXIF\` and `__VIDEOS_TO_RENAME\__PREVIEWS\` per X10 and renamed per X1 (`__TO_RENAME__VID_0034.mp4._exif`). This is X10 applied, not an exception to it: the sidecar follows its subject's folder, so the unresolved unit stays together for the tool that will resolve it instead of leaving a stamp-less sidecar among stamped ones upstairs. |
+| V9 | `w=N` is a **standing request for the cleanup tool** (§7), not a transient log line. It is cleared only when the videos are named, and only by a tool that had the user in the loop. |
+| V10 | A `__TO_RENAME__` name is **exempt from F1** (the first of the three F1 lists) — it deliberately does not open with a stamp, because there is no stamp to write and a guessed one would be indistinguishable from a read one. A compliance checker MUST recognise the tag rather than report the missing stamp. |
+| V11 | Resolving a tagged video means: write the real stamp, drop `__TO_RENAME__`, move it back to the top level **with its sidecar and previews following it into the top-level `__EXIF`/`__PREVIEWS` (X10)**, and decrement `w`. All of it together — a tool that renames without moving, or moves the video without its companions, leaves the archive lying about itself. |
+| V12 | **Legacy `__VIDEOS` migration.** The restructure tool treats the folder name case-insensitively. A video whose filename already opens with a readable stamp moves one level up unchanged. Otherwise only intrinsic camera/container fields (`Date/Time Original`, `Media Create Date`, `Track Create Date`, `Create Date`) may supply the F-grammar timestamp; filesystem create/modify/access times never may (V4). If ExifTool cannot inspect the file, it is left and reported — failure to read is not proof that no timestamp exists. If inspection succeeds but yields no intrinsic capture time, V8 applies. Sidecars and previews move and are renamed with their subject (X5/X6). Once the legacy folder contains no file anywhere beneath it, it is parked in the `__EMPTY_SUBFOLDERS` beside the dated folder it sat in (L4/H2), preserving any empty directory structure. |
+
+**Matching the tag, not the folder.** The file tag `__TO_RENAME__` and the folder
+`__VIDEOS_TO_RENAME` share a substring, so a naive search for `TO_RENAME` hits
+both. They are still unambiguous: the tag is bounded by double underscores on both
+sides **and** anchored to the start of a file name, the folder is a directory name
+beginning `__VIDEOS_`. Match the tag as `^__TO_RENAME__` and the folder by exact
+name — never by substring.
+
+**Reserved: `__EST__`.** If interpolating a time from the surrounding stills is
+ever adopted, the result must be marked `<stamp>__EST__<original stem>.<ext>` so
+a derived time is never mistaken for a read one, must not feed N3 folder timing
+while any read stamp exists in the folder, and must be replaced the moment a real
+capture time is recovered. The marker is reserved for that; **nothing writes it
+today** and a conforming tool must not.
+
+Deciding *which* neighbours to interpolate between is the unsolved half. Ordering
+by original name holds for one camera writing one sequence, but a device that
+numbers video separately from stills (`VID_0034` beside `IMG_0033`) interleaves
+wrongly, and a mixed-source day breaks it outright. Until that is settled, V4
+stands: no invented times.
+
+**Implemented — video cleanup in step 8.** The canonicaliser writes `w=N`
+for tagged videos (V9). An applied interactive run shows each waiting video
+and its dated anchors and accepts a real local capture time, or blank to defer.
+For repeatable runs, `--video-times decisions.json` reads explicit human
+capture-time decisions; it never derives a time from neighbouring shots.
+The JSON maps a video path relative to the run target (forward slashes) to an
+ISO local datetime such as `2026-07-15T12:00:00`. `--yes` only confirms supplied
+decisions; it never supplies missing times. A time belonging to another event
+day, a collision, an ambiguous companion or an unreadable path stays pending.
+The complete video/companion move is displayed before confirmation, journalled,
+and rolled back on a move failure when the filesystem allows it. Counts are
+refreshed after all decisions in an event have been applied.
+
+**Legacy migration is implemented.** `legacy_videos.py`, called by reconciliation
+in `tools/restructure_archive.py`, applies V12 before general companion placement.
+It reads metadata through the shared `exiftool_sidecars.py` helper and uses the
+same archive move, checksum, dry-run and journal boundaries as the other passes.
 
 ### 5.1a Two shots in one second — `F9`
 
@@ -667,7 +736,7 @@ by the device alone.
 
 | ID | Rule |
 | --- | --- |
-| F8 | An author marker is `__@<SYMBOL>`, written **last**, immediately after the camera symbol and before any representative suffix. Camera and author together are the file's provenance and belong side by side. |
+| F8 | An author marker is `__@<SYMBOL>`, written **immediately after the camera symbol**, before any sibling ordinal (F9b) and any representative suffix (F3). Camera and author together are the file's provenance and belong side by side. |
 | F8a | **The archive owner carries no marker.** Absent means "mine". Marking the owner too would mean renaming every file already in the archive to state what its absence already states. |
 | F8b | The `@` sigil makes the token **self-identifying**: a tool can tell an author from a camera symbol without consulting a table. That matters for a convention other people's tools have to implement. |
 | F8c | Symbols come from a table keyed by person, the same shape as the camera-symbol table — `author_symbols` in config, name → short symbol. Unlike camera models there is **no built-in table**: models are universal, the people in one person's archive are not. |
@@ -703,72 +772,6 @@ sorted folders; `tools/clock_evidence_report.py` (K10),
 `tools/timezone_visualiser.py` and `tools/time_calculator.html` are read-only
 aids. The engine is `src/pipeline_stages/timezone_engine.py`.
 
-### 5.1 Videos — `V`
-
-A video is media, not a companion. Where its own metadata can date it, it is
-named and placed exactly like a still and needs no rules of its own; §5.1 exists
-for the case a still almost never hits — a container format that carries no usable
-capture time.
-
-```text
-2026-07-15_(Wed)__14.22.30__fNA__T---__LNA__I---s__SG23U.mp4   dated from its own metadata
-__TO_RENAME__VID_20150612_004411.mp4                           undatable; tagged, in __VIDEOS_TO_RENAME
-```
-
-| ID | Rule |
-| --- | --- |
-| V1 | A video whose capture time is readable from its own metadata is a **representative** (F5). It sits at the **top level beside the images**, named by the F-grammar, and MUST NOT be routed into a subfolder. It counts into `v`. |
-| V2 | Fields the format does not carry take the placeholder tokens the grammar already defines — `fNA`, `T---`, `LNA`, `I---s`, `NOID` — rather than being omitted. The token count is what keeps the name parseable by position. |
-| V3 | **A video's sidecar is not segregated by media kind.** A top-level video sits in the dated folder, so by X10 its sidecar goes in that folder's `__EXIF`, beside the images' — named per X1 (`clip.mp4._exif`). A tool MUST NOT create a video-only sidecar folder alongside it. |
-| V4 | **A capture time is never invented.** A video whose own metadata gives no usable one is not dated from its neighbours, its position, or its file times. A stamp in the canonical form is a claim that the camera recorded that moment; a derived one is indistinguishable from a read one once written, and the archive would carry a fact it never had. |
-| V5 | Such a video is **tagged and moved** instead (V8) and left for a person. Interpolating from the surrounding stills is a reasonable idea and may come back — see the reserved `__EST__` marker below — but not as an automatic rewrite of a name that is meant to be evidence. |
-| V8 | A video with no usable capture time of its own MUST NOT be guessed at. It is **tagged and moved**: the name becomes `__TO_RENAME__<original name>` and the file goes to **`__VIDEOS_TO_RENAME`**. The run **warns**, and the folder carries `w=N` in its count bracket so the backlog is visible in Explorer without opening anything. |
-| V8a | The tag is a **prefix**, and the original name follows it **byte for byte** — that name is the only remaining evidence of the file's identity, and often holds the real time in a form nothing could parse. Stripping a known prefix recovers it exactly; no other part of the name is touched. |
-| V8b | Tag **and** folder, not either alone. The folder is positional and is lost the moment the file is dragged elsewhere; the tag travels with the file and says what is wrong with it wherever it ends up. A tool finding a `__TO_RENAME__` file outside `__VIDEOS_TO_RENAME` MUST report it rather than assume it was resolved. |
-| V8c | A tagged video's sidecar and previews travel **with it**, landing in `__VIDEOS_TO_RENAME\__EXIF\` and `__VIDEOS_TO_RENAME\__PREVIEWS\` per X10 and renamed per X1 (`__TO_RENAME__VID_0034.mp4._exif`). This is X10 applied, not an exception to it: the sidecar follows its subject's folder, so the unresolved unit stays together for the tool that will resolve it instead of leaving a stamp-less sidecar among stamped ones upstairs. |
-| V9 | `w=N` is a **standing request for the cleanup tool** (§7), not a transient log line. It is cleared only when the videos are named, and only by a tool that had the user in the loop. |
-| V10 | A `__TO_RENAME__` name is the **one exemption from F1** — it deliberately does not open with a stamp, because there is no stamp to write and a guessed one would be indistinguishable from a read one. A compliance checker MUST recognise the tag rather than report the missing stamp. |
-| V11 | Resolving a tagged video means: write the real stamp, drop `__TO_RENAME__`, move it back to the top level **with its sidecar and previews following it into the top-level `__EXIF`/`__PREVIEWS` (X10)**, and decrement `w`. All of it together — a tool that renames without moving, or moves the video without its companions, leaves the archive lying about itself. |
-| V12 | **Legacy `__VIDEOS` migration.** The restructure tool treats the folder name case-insensitively. A video whose filename already opens with a readable stamp moves one level up unchanged. Otherwise only intrinsic camera/container fields (`Date/Time Original`, `Media Create Date`, `Track Create Date`, `Create Date`) may supply the F-grammar timestamp; filesystem create/modify/access times never may (V4). If ExifTool cannot inspect the file, it is left and reported — failure to read is not proof that no timestamp exists. If inspection succeeds but yields no intrinsic capture time, V8 applies. Sidecars and previews move and are renamed with their subject (X5/X6). Once the legacy folder contains no file anywhere beneath it, it is parked in the `__EMPTY_SUBFOLDERS` beside the dated folder it sat in (L4/H2), preserving any empty directory structure. |
-
-**Matching the tag, not the folder.** The file tag `__TO_RENAME__` and the folder
-`__VIDEOS_TO_RENAME` share a substring, so a naive search for `TO_RENAME` hits
-both. They are still unambiguous: the tag is bounded by double underscores on both
-sides **and** anchored to the start of a file name, the folder is a directory name
-beginning `__VIDEOS_`. Match the tag as `^__TO_RENAME__` and the folder by exact
-name — never by substring.
-
-**Reserved: `__EST__`.** If interpolating a time from the surrounding stills is
-ever adopted, the result must be marked `<stamp>__EST__<original stem>.<ext>` so
-a derived time is never mistaken for a read one, must not feed N3 folder timing
-while any read stamp exists in the folder, and must be replaced the moment a real
-capture time is recovered. The marker is reserved for that; **nothing writes it
-today** and a conforming tool must not.
-
-Deciding *which* neighbours to interpolate between is the unsolved half. Ordering
-by original name holds for one camera writing one sequence, but a device that
-numbers video separately from stills (`VID_0034` beside `IMG_0033`) interleaves
-wrongly, and a mixed-source day breaks it outright. Until that is settled, V4
-stands: no invented times.
-
-**Implemented — video cleanup in step 8.** The canonicaliser writes `w=N`
-for tagged videos (V9). An applied interactive run shows each waiting video
-and its dated anchors and accepts a real local capture time, or blank to defer.
-For repeatable runs, `--video-times decisions.json` reads explicit human
-capture-time decisions; it never derives a time from neighbouring shots.
-The JSON maps a video path relative to the run target (forward slashes) to an
-ISO local datetime such as `2026-07-15T12:00:00`. `--yes` only confirms supplied
-decisions; it never supplies missing times. A time belonging to another event
-day, a collision, an ambiguous companion or an unreadable path stays pending.
-The complete video/companion move is displayed before confirmation, journalled,
-and rolled back on a move failure when the filesystem allows it. Counts are
-refreshed after all decisions in an event have been applied.
-
-**Legacy migration is implemented.** `legacy_videos.py`, called by reconciliation
-in `tools/restructure_archive.py`, applies V12 before general companion placement.
-It reads metadata through the shared `exiftool_sidecars.py` helper and uses the
-same archive move, checksum, dry-run and journal boundaries as the other passes.
-
 ---
 
 ## 6. Sidecars — `X`
@@ -791,7 +794,7 @@ wherever that file has ended up. X10–X13 spell out what follows from that.
 | X8 | A preview is **not** counted in `e`. `e` compares `._exif` sidecars against media (X4); folding previews in would break a ratio that is only meaningful one-to-one. |
 | X9 | A subject may have several previews of different kinds. They are distinguished by their own extensions, never by mangling the subject name. |
 | X10 | **A sidecar sits in `__EXIF` directly inside the folder holding its subject** — one level below the subject, never two, never in an `__EXIF` further up. Top-level media (stills and videos alike, V1) therefore share the dated folder's own `__EXIF`; media parked in a subfolder uses that subfolder's `__EXIF`. |
-| X11 | It follows that **any folder holding media may hold an `__EXIF`** — `__RAW\__EXIF\`, `__VIDEOS_TO_RENAME\__EXIF\`. This is the single exception to S2, and it exists so that moving a folder carries its sidecars with it instead of stranding them: locality is what makes the move atomic. |
+| X11 | It follows that **any folder holding media may hold an `__EXIF`** — `__RAW\__EXIF\`, `__VIDEOS_TO_RENAME\__EXIF\`. This is the exception to S2 — shared by the other sidecar folders, `__PREVIEWS`, `__OCR` and `__VIDEOS_EXTRACTED` (X13, X15, X16) — and it exists so that moving a folder carries its sidecars with it instead of stranding them: locality is what makes the move atomic. |
 | X12 | The exception is **one level and sidecar folders only**. `__EXIF` holds nothing but sidecars — no media, no further subfolders — and no other subfolder may nest in any other. `__RAW\__EDITED\` stays a violation. |
 | X13 | `__PREVIEWS` follows X10–X12 exactly: previews sit beside their subject's `__EXIF`, one level below the subject (`__VIDEOS_TO_RENAME\__PREVIEWS\`). |
 | X14 | After X1/X1a reconciliation, a restructuring run MUST generate a sidecar for every RAW still lacking one, using the RAW's own metadata through the configured ExifTool. It writes the canonical X1 name and places it per X10. Generation obeys T2/T3: dry run reports it, and an existing destination is never overwritten. A RAW ExifTool cannot read is left unchanged and reported. |
@@ -895,12 +898,13 @@ never media.
 | M6 | **Only a tool writes it, only under `--apply` (T3), and it is regenerable.** Because its content is derived from the files and losing the old one loses nothing, M6 is the one place a tool may **replace** a file: write `manifest.tsv.tmp` beside it, then replace. This is a stated exception to T2, which guards content that cannot be regenerated. Nothing is ever deleted (T1). |
 | M7 | **A reader never writes into the archive.** An index mounts it read-only, keeps the hashes of manifest-less folders in its own store, and answers "is this file present?" only after checking that the file it names still exists with that size. A stale index may miss a duplicate; it must never claim a copy that is gone. A manifest is written for a folder only by a tool run on purpose (a *seal*), never as a side effect of reading. |
 | M8 | **A manifest travels with its folder.** Moving or renaming a dated folder moves its `__HASHES`, and nothing in it names the folder, so nothing is rewritten. Renaming a file inside invalidates that row (M5), not the manifest. |
-| M9 | **It carries no leading stamp** and is exempt from F-naming, as the other tool records in `__HASHES` are. It is not offered to a grouper or counted as a file of the event (N10a). |
+| M9 | **It carries no leading stamp** and is exempt from F-naming (F1). It is not offered to a grouper or counted as a file of the event (N10a). |
 
 **Built:** the writer, M1–M9 — `src/pipeline_stages/hash_manifest.py` (engine) and
 `tools/write_hash_manifests.py` (dry run by default, `--apply` writes). **Not built:** S8's
 parking, the archive index and the PC stage that parks a file; they are specified in
 `docs/NAS_ARCHIVE_INDEX_DESIGN.md`.
+
 ---
 
 ## 7. Tool obligations — `T`
@@ -1002,8 +1006,8 @@ Reports, does not fix, by default (T3). Reports every directory below a month
 folder that is neither a dated folder nor an allowed subfolder — including
 anything nested inside a subfolder except a sidecar folder (S2, X11). Does not
 flag dated children (S1).
-Maintains the `__GROUP` marker (C2) and the two span stamps (C11), and converts
-every earlier spelling wherever it meets one (C15, C15a, C15b). Stays out of §0
+Maintains the `___GROUP___` marker (C2) and the two span stamps (C11), and converts
+every earlier spelling wherever it meets one (C15, C15a, C15b, C15c). Stays out of §0
 roots. Exit codes `0` nothing to do, `1` changes pending or failures, `2` error
 — matching `tools/canonicalise_timestamp_names.py`.
 
@@ -1121,20 +1125,21 @@ stamp:
   # folder prefixes only: the time half is optional. The "#" span end is the
   # pre-v1.2 position, welded to the prefix - read here, never written (C15a).
   read_folder_prefix: '^(\d{4}-\d{2}-\d{2})(?:[ _]+\([A-Za-z]{3}\))?(?:[ _]+(\d{2}\.\d{2}\.\d{2}))?(?:(#(?:(\d{2}\.\d{2}\.\d{2})|(?:(?:(\d{4})-)?(\d{2})-)?(\d{2})(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+(\d{2}\.\d{2}\.\d{2}))?)))?'
-  # C6-C10: time-only or dated span end; either opener, historical forms read
+  # C6-C10: the span end. WRITTEN as a full stamp only (C7); the time-only and
+  # abbreviated ends, and both older openers, are read (C15a-C15c)
   range_end_separator: '___'          # C6 - the only one written
   legacy_range_end_separator: '#'     # C15a - read forever, written never
   legacy_spaced_range_end_separator: ' ___'   # C15b - v1.2; read forever, written never
   range_end: '(?: ___|___|#)(?:(\d{2}\.\d{2}\.\d{2})|(?:(?:(\d{4})-)?(\d{2})-)?(\d{2})(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+(\d{2}\.\d{2}\.\d{2}))?)'
   range_end_position: closes_the_name          # C6 - after the description, before the count
   legacy_range_end_position: welded_to_prefix  # C15a
-  range_end_forms: ["___HH.MM.SS", "___YYYY-MM-DD_(Ddd)__HH.MM.SS"]
-  legacy_range_end_forms: [" ___HH.MM.SS", " ___YYYY-MM-DD_(Ddd)__HH.MM.SS", "#HH.MM.SS", "#YYYY-MM-DD_(Ddd)__HH.MM.SS", "#DD__HH.MM.SS", "#MM-DD__HH.MM.SS", "#YYYY-MM-DD__HH.MM.SS"]
+  range_end_forms: ["___YYYY-MM-DD_(Ddd)__HH.MM.SS"]   # C7 - the only one written
+  legacy_range_end_forms: ["___HH.MM.SS", " ___HH.MM.SS", " ___YYYY-MM-DD_(Ddd)__HH.MM.SS", "#HH.MM.SS", "#YYYY-MM-DD_(Ddd)__HH.MM.SS", "#DD__HH.MM.SS", "#MM-DD__HH.MM.SS", "#YYYY-MM-DD__HH.MM.SS"]
   # date fields omitted from the end are taken from the start; the time is never omitted
   range_end_applies_to: group_only
   range_end_required: true            # C6/C9 - on every group, single-day span included, always a full stamp
-  range_end_carries_weekday: true     # C7/C8: cross-day; same-day is time only
-  range_end_write_definitions: group  # group.span_end_same_day / span_end_cross_day
+  range_end_carries_weekday: true     # C7 - always the full stamp, same-day included
+  range_end_write_definitions: group  # group.span_end_cross_day; span_end_same_day is read only (C15c)
   weekday_is_decorative: true
   day_boundary: "04.44.44"          # capture <= this belongs to the previous day
   day_boundary_config_key: day_boundary_time   # top level; "legacy" block still read
@@ -1147,10 +1152,10 @@ folder_tail:
   # The v1.2 spaced spelling (C15b) is read by the same pattern.
   group:      '^(?P<base>.*?)(?P<marker>___GROUP___|___GROUP_| __GROUP)\[ (?P<description>.*?) \](?P<range_end>(?: ___|___|#)(?:\d{2}\.\d{2}\.\d{2}|(?:(?:\d{4}-)?\d{2}-)?\d{2}(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+\d{2}\.\d{2}\.\d{2})?))?(?:_?\((?P<counts>[nd]=\d+)\))?$'
   legacy_group: ' - (?:____GROUP____|__CONTAINER__)(?:\((?P<counts>[nd]=\d+)\))?(?: - (?P<description>.+))?$'
-  to_split:   ' - __TO_SPLIT__\((?:(?P<counts>[divecswf]=\d+(?:_[divecswf]=\d+)*)|(?:(?P<empty_counts>[divecswf]=\d+(?:_[divecswf]=\d+)*)_)?(?P<empty>EMPTY))\)(?:_(?P<discriminator>\d+))?$'
+  to_split:   ' - __TO_SPLIT__\((?:(?P<counts>[nivecswfd]=\d+(?:_[nivecswfd]=\d+)*)|(?:(?P<empty_counts>[nivecswfd]=\d+(?:_[nivecswfd]=\d+)*)_)?(?P<empty>EMPTY))\)(?:_(?P<discriminator>\d+))?$'
   to_label:   ' - __TO_LABEL__$'
   legacy_placeholder: ' - 1\. ######$'
-  markers: ["___GROUP_", "__TO_SPLIT__", "__TO_LABEL__"]
+  markers: ["___GROUP___", "__TO_SPLIT__", "__TO_LABEL__"]
   legacy_markers: ["___GROUP_", " __GROUP", "____GROUP____", "__CONTAINER__"]  # C15/C15a/C15b/N13: read, converted, never written
   group_description_open: "[ "        # C1 - padded a space each side, always written
   group_description_close: " ]"
@@ -1178,6 +1183,7 @@ group:
   legacy_name_shapes:
     - "<start stamp>#<end> - ____GROUP____(d=N) - <description>"   # C15a
     - "<start stamp> __GROUP[ <description> ] ___<end>_(n=N)"      # C15b
+    - "<start stamp>___GROUP_[ <description> ]___<end>_(n=N)"      # C15c - <end> may be time-only
   required_when: has_dated_child
   undated_parent_of_dated_is_group: true      # C1a - stamped, name kept as description
   never_promoted: ["_*", parking_areas, legacy_containers]   # C1a
@@ -1193,7 +1199,7 @@ group:
   span_end_position: closes_the_name                          # C6
   span_end_same_day:  '___(?P<time>\d{2}\.\d{2}\.\d{2})'      # C15c - v1.5 time-only, read never written; matched FIRST
   span_end_cross_day: '___(?P<date>\d{4}-\d{2}-\d{2})_\((?P<weekday>[A-Za-z]{3})\)__(?P<time>\d{2}\.\d{2}\.\d{2})'   # C7
-  span_end_legacy: [' ___HH.MM.SS', ' ___YYYY-MM-DD_(Ddd)__HH.MM.SS', '#HH.MM.SS', '#YYYY-MM-DD_(Ddd)__HH.MM.SS', '#DD', '#MM-DD', '#YYYY-MM-DD', "#<any of those>__HH.MM.SS"]   # C15a, C15b - read, never written
+  span_end_legacy: ['___HH.MM.SS', ' ___HH.MM.SS', ' ___YYYY-MM-DD_(Ddd)__HH.MM.SS', '#HH.MM.SS', '#YYYY-MM-DD_(Ddd)__HH.MM.SS', '#DD', '#MM-DD', '#YYYY-MM-DD', "#<any of those>__HH.MM.SS"]   # C15a, C15b, C15c - read, never written
   span_maintained_by_tool: true       # C11 - recomputed on every run that touches the subtree
   description_from: [person, unanimous_child_description, "__TO_LABEL__"]   # C16, in order
   description_marker_is_not_a_name: "__TO_LABEL__"   # C16/N11 - re-asked every run, never protected by T7
@@ -1288,8 +1294,8 @@ manifests:                            # section 6.1
 subfolders:
   closed_set: true
   also_allowed: dated_child_folder
-  year_level_allowed: ["__DUPLICATES", "__LOGS"]   # S7/P6 - collision losers; run journals (0.3)
-  year_level_migrates_to_event_level: false   # S7 - the two answer different questions
+  year_level_allowed: ["__DUPLICATES", "__LOGS"]   # S7b/P6 - the legacy pool of collision losers; run journals (0.3)
+  year_level_migrates_to_event_level: false   # S7b - nothing drains the year-level pool automatically (L5)
   may_nest: false
   may_nest_exception: ["__EXIF", "__PREVIEWS", "__OCR", "__VIDEOS_EXTRACTED"]   # S2 / X11: sidecar folders, one level
   tool_written:
@@ -1350,9 +1356,9 @@ files:
     differing_worn_by: both_members            # F4c: neither keeps the plain name
     differing_placement: event_folder_top_level        # F4c: never parked
     differing_never_ranked_by: [modification_time, file_size]   # F4c
-    low_resolution: "_LOWRES"
+    low_resolution: "_LOWRES_<md5>_<n>"   # F4
     parked_in: "<dated folder>/__DUPLICATES"   # S7 - byte-identical losers only
-    parked_in_legacy: "<YYYY>/__DUPLICATES"    # S7b - read, never written
+    parked_in_legacy: "<YYYY>/__DUPLICATES"    # S7b - read; written only when the subject sits in no dated folder
     occupant_lookup_includes_diff_family: true # F4c-i
     low_resolution_requires: strictly_smaller_pixel_dimensions   # F10
     low_resolution_placement: "__RESIZED"      # F10d - never the top level
@@ -1576,7 +1582,7 @@ to T2 (a regenerable file may be replaced), not a loosening of it.
 
 ### v1.7 — a file's stamp is the local time it was taken
 
-One new section, 5.3 (K1-K10). Until now the leading stamp was whatever the
+One new section, 5.3 (K1-K11). Until now the leading stamp was whatever the
 camera's clock said, and a camera's clock is wrong more often than right: it
 misses DST, is not reset on a trip, and drifts. Two cameras at one event then
 interleave out of order however carefully the folder is sorted. The stamp is

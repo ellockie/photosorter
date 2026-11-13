@@ -22,39 +22,39 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 
 ## Phase 1 — fix contradictions in the standard (small edits)
 
-- [ ] **1. Stale time-only span ends.** C7/C9 say the end is always a full
+- [x] **1. Stale time-only span ends.** C7/C9 say the end is always a full
   stamp, but three examples still show `___16.20.31` / `___02.01.41`: N11, C1a
   (`Powrot`) and the `pier` group in the §3 tree. §8 repeats the error:
   `range_end_forms` lists `___HH.MM.SS` as current, and a comment says
   "same-day is time only".
-- [ ] **2. §3 example tree breaks its own rules.**
+- [x] **2. §3 example tree breaks its own rules.**
   - The Norway group (starts 2026-08-20) sits under `07. July`, against P5/C12.
   - `2026-08-27_(Sat)` should be `(Thu)`, as the same date is written elsewhere.
   - The `pier` group starts 14.02.55 but its only child starts 14.31.09,
     against C5.
   - `2026-07-18` is listed after the August folder.
-- [ ] **3. Year-level `__DUPLICATES`.** S7b and the §4 table say "read, never
+- [x] **3. Year-level `__DUPLICATES`.** S7b and the §4 table say "read, never
   written". The S7 "Implemented" note and `duplicates_folder` in
   `tools/restructure_archive.py` fall back to writing there. Decide which is
   right and fix the other.
-- [ ] **4. File grammar, two versions.** The §5 header still shows
+- [x] **4. File grammar, two versions.** The §5 header still shows
   `[_RAW][_EXT][_EDT]` (legacy per F3b) and omits the author marker; §8
   `files.grammar` is the correct one.
-- [ ] **5. F6 sends extractions to `__EXTRACTED`**, which §8 lists as legacy;
+- [x] **5. F6 sends extractions to `__EXTRACTED`**, which §8 lists as legacy;
   it should be `__RAW_EXTRACTED_JPGS`.
-- [ ] **6. §8 `to_split` regex uses `[divecswf]`**, with no `n`. The code
+- [x] **6. §8 `to_split` regex uses `[divecswf]`**, with no `n`. The code
   accepts `n` (`COUNT_LETTERS` in `grouping_names.py`).
-- [ ] **7. Group marker in §8.** `folder_tail.markers` lists `___GROUP_`, which
+- [x] **7. Group marker in §8.** `folder_tail.markers` lists `___GROUP_`, which
   is also in `legacy_markers`; current is `___GROUP___`. §7 still says
   "Maintains the `__GROUP` marker". `legacy_name_shapes` lacks the v1.3–v1.5
   shape.
-- [ ] **8. F1 exemptions are miscounted.** F1 says "one exemption", V10 "the
+- [x] **8. F1 exemptions are miscounted.** F1 says "one exemption", V10 "the
   one", D5 "the second", and §8 lists three. H10's `_2_shot.jpg._exif` and
   `.gpx` files are unstamped too. State which files F1 applies to instead of
   listing exemptions.
-- [ ] **9. S2 lists four nesting exceptions; X11 says `__EXIF` is "the single
+- [x] **9. S2 lists four nesting exceptions; X11 says `__EXIF` is "the single
   exception".**
-- [ ] **10. Smaller wording slips.**
+- [x] **10. Smaller wording slips.**
   - F8 says the author marker is written "last", but ordinals and suffixes
     follow it.
   - S5 prose says "two retired names"; the code and §8 have four.
@@ -64,7 +64,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
     manifest is the only one.
   - `__GEOLOCATIONS` is "tool" in the §4 table and "hand" in C3a.
   - §8 `year_level_migrates_to_event_level` carries a pre-S7b comment.
-- [ ] **11. Numbering.** §0–§0.3 sit inside §1; "5.1 Videos" comes after 5.3
+- [x] **11. Numbering.** §0–§0.3 sit inside §1; "5.1 Videos" comes after 5.3
   while 5.1a/5.1b are about something else; the C table runs C14, C16, C15a,
   C15b, C15c, C15; "Settled — v1.0" floats after §4.2.
 
