@@ -8,3 +8,6 @@
 desktop.ini
 exiftool.exe
 setx_PHOTO_BASE_FOLDER_env_variable.bat
+# Old versions and test images: kept on disk, not in the repository
+/_Backup/
+*.egg-info/

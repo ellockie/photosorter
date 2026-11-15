@@ -24,50 +24,71 @@ renames or scans archive folders. It defines:
 Rules carry stable IDs (`P1`, `N3`, `C2`, `S1`, `F5`, `X4`, `T2`); cite the ID.
 §8 is the machine-readable YAML form — parse that, not the prose.
 
-It is **v1.0, settled** — no open questions — and it is also written to be
-handed to third-party tools, so it still mostly describes the target, not the
-current code. §3 (groups), §4.1 (parking areas, sibling of what they park), and
-X1a/X14 (historical EXIF matching and missing RAW sidecars) are enforced by the
-restructure tool. Everywhere else the rule is decided but unbuilt: steps 7 and 8
-of that tool are placeholders, and §7's "fixing tool" is the specification they
-will be built to. Settled is not implemented — do not treat an unenforced rule
-as licence to "fix" a live archive in passing.
+It is **settled** (v1.8 at the time of writing; the version is in its first
+line and in §8) — every rule is decided — and it is also written to be handed
+to third-party tools, so it describes the target, not necessarily the current
+code. What is enforced is whatever a section's *Implemented* note says: the
+restructure tool maintains groups (§3), parking areas (§4.1), companion
+placement and legacy migration (§6, §4.2), and its steps 7 and 8 are the
+compliance checker and the prompted fixer (§7, `tools/archive_compliance.py`).
+Some rules are still decided but unbuilt (S8, D-rules, parts of M). Settled is
+not implemented — do not treat an unenforced rule as licence to "fix" a live
+archive in passing.
+
+Open review items against the standard and the repo are tracked in
+`docs/ARCHIVE_STANDARD_REVIEW_ACTION_PLAN.md`.
 
 ## OVERVIEW
 
 photosorter — Python 3.13 photo processing pipeline: rename, sort, and organise digital photos by EXIF metadata. Uses exiftool for metadata extraction and Poetry for dependency management. Windows-only.
 
+There are **two programs in `src/`**. The **pipeline** (`src/core.py`,
+`src/pipeline_stages/`, `src/server.py`) is the current one, run with the
+dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
+(`src/main.py --cli`, `src/common/`, `src/constants/constants.py`,
+`src/folder_sorter.py`) is the older sequential `_TASK_*()` script, run by
+`_photosorter.bat`; it works in `____TO_SORT` and is kept running, not extended.
+
 ## STRUCTURE
 
 ```
 ./
-├── src/           # All application code
-│   ├── main.py    # Orchestrator — sequential task pipeline
-│   ├── common/    # Shared functions + globals
-│   ├── constants/ # All config (paths, camera symbols, extensions)
-│   └── utils/     # Terminal colour + timing decorators
-├── tests/         # 1 test file (6 cases)
-├── _Backup/       # Archived old versions and test images
+├── src/
+│   ├── main.py             # Entry: --ui (pipeline dashboard) or --cli (legacy)
+│   ├── core.py             # Pipeline: config, context, orchestrator, safety, collisions
+│   ├── server.py           # FastAPI dashboard server (serves src/pipeline/static)
+│   ├── pipeline_stages/    # One module per stage, plus the leaf engines they share
+│   ├── utils/              # Checksums, dimensions, progress, colour, decorators
+│   ├── constants/          # months.py, camera_symbols.py (leaves); constants.py (legacy)
+│   └── common/             # Legacy CLI only
+├── tools/         # Stdlib-only archive maintenance tools (restructure, compliance, clocks, hashes)
+├── tests/         # ~40 pytest files, ~920 cases, about two minutes
+├── docs/          # NAS archive index design, handovers, the review action plan
 ├── openspec/      # OpenSpec spec-driven change management
-├── .opencode/     # oh-my-openagent plugin (node tooling)
-├── .{claude,cursor,gemini,qwen,windsurf,codex,kiro}/  # AI harness configs (same openspec skills)
-└── _photosorter.bat  # Entry: self-healing Poetry launch
+├── .{claude,cursor,gemini,qwen,windsurf,codex,kiro,…}/  # AI harness configs (same openspec skills)
+├── _photosorter_ui.bat     # Entry: pipeline + dashboard
+├── _photosorter.bat        # Entry: legacy CLI
+└── _restructure_archive.bat / .ps1   # Entry: tools/restructure_archive.py
 ```
 
 ## WHERE TO LOOK
 
 | Task | Location | Notes |
 |------|----------|-------|
-| Main pipeline logic | `src/main.py` | Sequential `_TASK_*()` calls |
-| EXIF extraction & file rename | `src/common/common.py` | ~830 lines — core logic |
-| All paths & camera symbols | `src/constants/constants.py` | `PHOTO_BASE_FOLDER` env var required |
-| Global counters | `src/common/globals.py` | Mutable module-level state |
-| Folder sorting into year/month | `src/folder_sorter.py` | `ReadyPhotosFolderMover` class |
-| Camera-upload separation | `src/move_other_images.py` | Uses pyexiftool wrapper |
-| Photo selection/copying | `src/photo_folder_copier.py` | Marker-based selective copy |
+| Pipeline core | `src/core.py` | Config (`default_config`, `load_config`), `PipelineContext`, `PipelineOrchestrator`, `SafetyValidationStage`, `NameCollisionResolver` |
+| Stage order | `src/pipeline_stages/default.py` | `build_default_stages` |
+| Name grammars (T8) | `src/pipeline_stages/stamps.py`, `grouping_names.py`, `taxonomy.py`, `parking.py` | Leaf modules; the one definition of each grammar |
+| Legacy CLI: task sequence | `src/main.py` | Sequential `_TASK_*()` calls (`--cli`) |
+| Legacy CLI: EXIF extraction & file rename | `src/common/common.py` | ~740 lines |
+| Legacy CLI: paths & camera symbols | `src/constants/constants.py` | `PHOTO_BASE_FOLDER` env var required |
+| Legacy CLI: global counters | `src/common/globals.py` | Mutable module-level state |
+| Legacy CLI: folder sorting into year/month | `src/folder_sorter.py` | `ReadyPhotosFolderMover` class |
+| Camera-upload separation | `src/move_other_images.py`, `src/other_image_classifier.py` | Used by the legacy CLI **and** by pipeline stages of the same name |
+| Photo selection/copying | `src/photo_folder_copier.py` | Marker-based selective copy; standalone |
 | HDR cluster detection | `src/sortHDRfiles (cleaner).py` | Python 2 legacy, standalone |
 | Archive maintenance tools | `tools/` | Stdlib-only; run on a bare interpreter, load name grammars by file path |
-| Restructuring an archive | `tools/restructure_archive.py` | The seven-step front door; `_restructure_archive.bat` / `.ps1` at the root |
+| Restructuring an archive | `tools/restructure_archive.py` | The front door, steps 0–8 (re-time, canonicalise, reconcile, group, reconcile, canonicalise, mark groups, check, fix); `_restructure_archive.bat` / `.ps1` at the root |
+| Compliance check and fix (steps 7, 8) | `tools/archive_compliance.py` | Inspection and migration plans; the restructure tool supplies guards, prompts, movers and journal |
 | Where the grouper GUI lives | `src/pipeline_stages/grouper_launch.py` | Leaf module: install detection, command line, and the before/after count — files, media, sidecars, bytes — every caller brackets a window with (T9). One definition |
 | Two shots in one second | `src/pipeline_stages/siblings.py` | Leaf module: the one definition of F9a/F9b — sub-second evidence, ordinal fallback. Consulted before the collision resolver by both rename and folder sorting, and by restructure step 8 |
 | Companion + sidecar matching | `src/pipeline_stages/companion_matching.py` | Leaf module: the engine. `reconcile_folder` (per event folder, capture time), `place_companions` (whole target, gather-then-distribute, name match; X10/X13 + MD5 on collision), `migrate_legacy_containers` (`##   EXIFs   ##`->`__EXIF`), `survey_trees` (read-only: non-compliant folders, legacy containers). Pipeline stage AND restructure tool both run it |
@@ -80,7 +101,7 @@ photosorter — Python 3.13 photo processing pipeline: rename, sort, and organis
 | Where a run's time went | `PipelineOrchestrator._close_run` | Times every stage from a `finally` (so a failed one is timed too) and ranks the slowest five |
 | `__DONT_MOVE` exclusion | `dont_move_folder_name` / `protected_intake_folders` / `is_protected` in `src/core.py` | One definition (T8); `provenance.dont_move_folder` delegates here. Excluded from BOTH the input snapshot and the safety output scan — excluding it from one side only lets a file parked there satisfy a lost input's checksum. Watched instead by `measure_folder` (stat only, never its content) |
 | Media arriving mid-run | `PipelineContext.extend_snapshot` in `src/core.py` | Merges into the safety snapshot (`snapshot_inputs` REPLACES it). Called by `upload-harvest` and `legacy-unsorted-migration` after a move succeeds, with only what actually landed — a file left behind by a collision prompt is still in Camera Uploads, which is not an output root |
-| Tests | `tests/test_organise_date_folders.py` | Pytest, 6 cases |
+| Tests | `tests/` | Pytest; one file per engine or tool (`test_restructure_archive.py`, `test_archive_compliance.py`, `test_pipeline_core.py`, …). `test_t8_single_definition.py` and `test_taxonomy_single_source.py` hold T8 |
 
 ## ISSUE TRACKING
 
@@ -94,7 +115,16 @@ relevant `PS-<n>` in commit messages for work tied to an open issue, e.g.:
 docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 ```
 
-## CONVENTIONS
+## CONVENTIONS — PIPELINE AND TOOLS
+
+- One definition per rule (T8): import a grammar, marker or folder name from its leaf module; never restate it
+- Leaf modules import nothing from the project, so a tool can load one by file path
+- Never delete, never replace (T1, T2): move, rename, report; MD5 before settling a collision
+- Tools are dry-run by default; writes need `--apply` and are journalled (T3)
+- Every `PipelineStage` carries a one-sentence `description`
+- Isolated test runs must override **all** configured paths, not some
+
+## CONVENTIONS — LEGACY CLI
 
 - Task functions **must** be named `_TASK_*()` — enforced at runtime by `verify_if_function_is_a_task`
 - Every task gets `@print_current_task_name` + `@display_timing` decorators
@@ -106,7 +136,7 @@ docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 - Duplicate detection uses MD5 comparison via `file_md5()` before overwriting
 - Stale `._exif` files cleaned before regeneration in pipeline
 
-## ANTI-PATTERNS (THIS PROJECT)
+## ANTI-PATTERNS (LEGACY CLI — do not copy into the pipeline)
 
 - Bare `except:` without exception type — **accepted but don't add new ones**
 - `print()` as logging — no structured logging anywhere
@@ -117,12 +147,14 @@ docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 ## COMMANDS
 
 ```bash
-# Launch full pipeline
+# Launch the pipeline with its dashboard
+_photosorter_ui.bat
+# Launch the legacy CLI
 _photosorter.bat
 
-# Restructure an existing archive: canonicalise -> reconcile -> group ->
-# reconcile -> canonicalise -> check/fix against ARCHIVE_STANDARD.md (last two
-# not implemented). Dry run by default; .ps1 is the same, for PowerShell.
+# Restructure an existing archive: re-time -> canonicalise -> reconcile ->
+# group -> reconcile -> canonicalise -> mark groups -> check -> fix against
+# ARCHIVE_STANDARD.md. Dry run by default; .ps1 is the same, for PowerShell.
 _restructure_archive.bat
 _restructure_archive.bat "d:\__PHOTOS_BACKUP" --year 2024 --apply
 # Re-time shots against timezone.json only (step 0), for one month
