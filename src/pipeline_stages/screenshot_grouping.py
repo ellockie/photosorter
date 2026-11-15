@@ -5,6 +5,7 @@ from src.core import     PipelineContext,     PipelineStage
 from src.pipeline_stages.legacy import date_folder_suffix
 from src.pipeline_stages.grouper_launch import     MEDIA as _MEDIA,     OTHER as _OTHER,     SIDECAR as _SIDECAR,     GrouperLostFiles,     census_scope as _census_scope,     folder_census as _folder_census,     grouper_command as _grouper_command,     grouper_install,     guard_grouper_window as _guard_grouper_window,     run_grouper as _run_grouper,     stderr_tail as _stderr_tail
 from src.pipeline_stages.parking import parking_area_for as _parking_area_for
+from src.pipeline_stages.taxonomy import bookkeeping_dir_names
 from src.pipeline_stages.grouping_names import preview_extensions as _preview_extensions
 from src.pipeline_stages.grouping_names import     companion_extension_spellings as _companion_extension_spellings,     companion_subject_name as _companion_subject_name
 from src.pipeline_stages.grouping_names import     EMPTY_SUBFOLDERS_FOLDER as _EMPTY_SUBFOLDERS_FOLDER,     TO_SPLIT_MARKER as _TO_SPLIT_MARKER,     count_media as _count_media,     extension_sets as _extension_sets,     select_media as _select_media,     to_split_name as _to_split_name,     with_earliest_time as _with_earliest_time
@@ -16,8 +17,12 @@ from src.pipeline_stages.grouping_names import     EMPTY_SUBFOLDERS_FOLDER as _E
 __all__ = ["GrouperLostFiles", "ScreenshotGroupingStage", "grouper_install", "launch_grouper", "report_lost_files"]
 
 
-def holds_no_files(folder: Path) -> bool:
+def holds_no_files(folder: Path, ignored_dirs=frozenset()) -> bool:
     """True when nothing anywhere below ``folder`` is a file.
+
+    Files inside a directory named in ``ignored_dirs`` (case-folded; the
+    taxonomy's bookkeeping folders) do not count: a hash manifest is a record
+    about the event, not a file of it (standard M9).
 
     Empty means empty all the way down. A day whose media was routed into
     a legacy "__VIDEOS" is not empty -- it is a day the GUI happens not to show,
@@ -25,7 +30,10 @@ def holds_no_files(folder: Path) -> bool:
     is a different thing and handled separately.
     """
     try:
-        return not any(path.is_file() for path in folder.rglob("*"))
+        return not any(
+            path.is_file() and not ignored_dirs.intersection(
+                part.casefold() for part in path.relative_to(folder).parts[:-1])
+            for path in folder.rglob("*"))
     except OSError:
         return False                  # unreadable: leave it exactly where it is
 
@@ -323,7 +331,7 @@ class ScreenshotGroupingStage(PipelineStage):
         holding no top-level media. Folders already carrying the __TO_SPLIT__
         marker are opened as-is.
         """
-        if holds_no_files(folder):
+        if holds_no_files(folder, bookkeeping_dir_names(context.config)):
             self._park_empty_folder(context, folder)
             return None
 

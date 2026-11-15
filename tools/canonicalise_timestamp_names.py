@@ -139,6 +139,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STAMPS_MODULE_PATH = REPO_ROOT / "src" / "pipeline_stages" / "stamps.py"
 GROUPING_MODULE_PATH = REPO_ROOT / "src" / "pipeline_stages" / "grouping_names.py"
+TAXONOMY_MODULE_PATH = REPO_ROOT / "src" / "pipeline_stages" / "taxonomy.py"
 CONFIG_PATH = REPO_ROOT / "config.json"
 
 DEFAULT_ROOT_FOLDER = r"c:\__PHOTOS"
@@ -244,6 +245,9 @@ def load_leaf_module(name, path):
 
 stamps = load_leaf_module("photosorter_stamps", STAMPS_MODULE_PATH)
 grouping = load_leaf_module("photosorter_grouping_names", GROUPING_MODULE_PATH)
+# The taxonomy is a leaf too (standard library only), and is where the folders
+# whose files are not files of the event are named (M9, T8).
+taxonomy = load_leaf_module("photosorter_taxonomy", TAXONOMY_MODULE_PATH)
 
 
 # --------------------------------------------------------------------------
@@ -301,10 +305,18 @@ class GroupingSettings:
         # X6a/X7: what must never be counted as media, however much its
         # extension looks like one.
         self.preview_exts = grouping.preview_extensions(config)
+        # M9: folders whose files are a tool's records about the event, not
+        # files of it -- never counted, never what keeps a folder from EMPTY.
+        self.bookkeeping_dirs = taxonomy.bookkeeping_dir_names(config)
 
 
-def nested_contents(folder):
+def nested_contents(folder, bookkeeping=frozenset()):
     """``(files, folders)`` below ``folder``'s top level, however deep.
+
+    A directory named in ``bookkeeping`` (case-folded names; M9's ``__HASHES``)
+    is listed among the folders and its files are left out: a hash manifest is
+    a record about the event, so it is neither counted nor what makes a folder
+    non-empty.
 
     Everything this tool asks about a folder -- when its earliest capture was,
     how many files it holds, whether it holds any at all -- is asked of the
@@ -325,6 +337,9 @@ def nested_contents(folder):
         if top is not None:
             folders.extend(Path(top[0]) / name for name in top[1])
         for directory, subdirectories, names in walk:
+            if Path(directory).name.casefold() in bookkeeping:
+                subdirectories[:] = []
+                continue
             files.extend(Path(directory) / name for name in names)
             folders.extend(Path(directory) / name for name in subdirectories)
     except OSError:
@@ -478,7 +493,8 @@ def canonical_event_folder_name(folder, name, media_files, settings,
                 return name
             base, label = labelled
 
-    nested, nested_folders = nested_contents(folder)
+    nested, nested_folders = nested_contents(
+        folder, getattr(settings, "bookkeeping_dirs", frozenset()))
     everything = list(media_files or ()) + nested
     dating = dating_files(everything, settings)
     if settings.keep_times:

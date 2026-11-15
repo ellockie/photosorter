@@ -78,7 +78,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 - [x] **14. N3 "earliest file" is underspecified.** Top level only, or the
   subtree including `__RAW`, `__DUPLICATES` and unstamped
   `__VIDEOS_TO_RENAME` files?
-- [ ] **15. Does `manifest.tsv` count?** M9 says it is not a file of the event,
+- [x] **15. Does `manifest.tsv` count?** M9 says it is not a file of the event,
   but no `__HASHES` exclusion was found in the count code. Verify before the
   manifest writer is committed, or a sealed empty folder stops being `EMPTY`.
 - [x] **16. K2 derives stamps from the sidecar's `Date/Time Original`**, while
@@ -178,7 +178,7 @@ Phase 5 follows Phase 3.
 - **2026-11-15 — Phase 2, the items the code already answers** (13, 14, 16, 18,
   19, 20) are written into the standard, each as a clarification of existing
   behaviour. Phase 4 items 24, 25, 26 and 30 are done.
-- **Item 15 — verified, still open.** Nothing in the count code skips
+- **Item 15 — fixed 2026-11-15** (`BOOKKEEPING_KEYS` in `taxonomy.py`). Before the fix: Nothing in the count code skips
   `__HASHES`, so a `manifest.tsv` counts into `s` and stops a folder reading
   `EMPTY`. The standard now says M9's second half is not enforced. Fix in
   `nested_contents` / the count helpers before manifests are written at scale.

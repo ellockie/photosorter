@@ -934,9 +934,16 @@ never media.
 **Built:** the writer, M1–M9 — `src/pipeline_stages/hash_manifest.py` (engine) and
 `tools/write_hash_manifests.py` (dry run by default, `--apply` writes). **Not built:** S8's
 parking, the archive index and the PC stage that parks a file; they are specified in
-`docs/NAS_ARCHIVE_INDEX_DESIGN.md`. **M9's second half is not enforced either:** the count
-bracket and the `EMPTY` test (N10a) do not yet skip `__HASHES`, so a `manifest.tsv` counts
-into `s` and keeps an otherwise empty folder from reading `EMPTY`.
+`docs/NAS_ARCHIVE_INDEX_DESIGN.md`.
+
+**M9's second half is implemented.** `BOOKKEEPING_KEYS` in `taxonomy.py` is the one
+definition (T8) of the folders whose files are records about an event rather than files of
+it — today `__HASHES` alone. The count bracket and the `EMPTY` name
+(`tools/canonicalise_timestamp_names.py`), the parking of an empty folder
+(`tools/restructure_archive.py`) and the grouper stage's emptiness test all read it: a
+manifest is not counted into `s`, and a folder holding nothing else reads `(f=1_EMPTY)` and is
+parked with its `__HASHES` inside it. T9's census still counts every file, the manifest
+included — it measures loss, not review work.
 
 ---
 

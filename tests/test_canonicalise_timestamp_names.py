@@ -1134,3 +1134,35 @@ def test_the_walk_refuses_a_path_outside_the_root():
     assert tool.inside(root_key, r"c:\__PHOTOS\2026\2026-08-25_(Tue)")
     assert not tool.inside(root_key, r"c:\__PHOTOS\2025")
     assert not tool.inside(root_key, r"c:\__PHOTOS\20260")
+
+
+# --------------------------------------------------------------------------
+# M9 -- a hash manifest is not a file of the event
+# --------------------------------------------------------------------------
+
+def test_a_hash_manifest_does_not_keep_a_folder_from_reading_empty(tmp_path):
+    # The day's files have gone; the manifest a seal left behind is tool
+    # bookkeeping (M9), so the folder is still EMPTY -- with one subfolder.
+    year = tmp_path / "2026"
+    folder = _placeholder_folder(year, "2026-06-09_(Tue) - __TO_SPLIT__(i=8)", [])
+    (folder / "__HASHES").mkdir()
+    (folder / "__HASHES" / "manifest.tsv").write_text("# archive-manifest v1\n")
+
+    assert tool.main([str(year), "--apply", "--no-colour"]) == 0
+
+    assert (year / "2026-06-09_(Tue)__00.00.00 - __TO_SPLIT__(f=1_EMPTY)").is_dir()
+
+
+def test_a_hash_manifest_is_not_counted_below_the_top_level(tmp_path):
+    # "s" warns that files are hiding where a reviewer will not meet them.
+    # A manifest is not hiding; it is filed (M9).
+    year = tmp_path / "2026"
+    folder = _placeholder_folder(
+        year, "2026-06-08_(Mon) - 1. ######",
+        ["2026-06-08_(Mon)__21.21.43__f1.7__T1_50__L23__I100__SG23U.jpg"])
+    (folder / "__HASHES").mkdir()
+    (folder / "__HASHES" / "manifest.tsv").write_text("# archive-manifest v1\n")
+
+    assert tool.main([str(year), "--apply", "--no-colour"]) == 0
+
+    assert (year / "2026-06-08_(Mon)__21.21.43 - __TO_SPLIT__(i=1)").is_dir()

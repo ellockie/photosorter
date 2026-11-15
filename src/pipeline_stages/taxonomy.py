@@ -128,6 +128,14 @@ MANUALLY_CURATED_KEYS = ("to_share", "shared", "people", "panoramas", "stereo_3d
 FUTURE_KEYS = ("videos_to_rename",)
 
 
+# Folders holding a tool's records ABOUT an event rather than files OF it
+# (standard M9): the hash manifest. Their files are not counted into a folder's
+# name, and do not keep a folder from being empty -- a manifest is filed, not
+# hiding, and a day whose every photograph has gone is still a day that holds
+# nothing. Every count and every emptiness test reads this, never the literal.
+BOOKKEEPING_KEYS = ("hashes",)
+
+
 def taxonomy_folder(config: dict, key: str) -> str:
     return config.get("taxonomy", {}).get(key, DEFAULT_TAXONOMY[key])
 
@@ -147,6 +155,11 @@ def taxonomy_dir_names(config: dict) -> set[str]:
     names.update(LEGACY_TAXONOMY.values())
     names.update((config.get("taxonomy") or {}).values())
     return names
+
+
+def bookkeeping_dir_names(config: dict) -> frozenset[str]:
+    """Case-folded names of the folders whose files are not files of the event (M9)."""
+    return frozenset(taxonomy_folder(config, key).casefold() for key in BOOKKEEPING_KEYS)
 
 
 def sidecar_dir_names(config: dict) -> set[str]:

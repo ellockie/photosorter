@@ -544,3 +544,19 @@ def test_a_file_overwritten_in_place_stops_the_stage(tmp_path, monkeypatch,
     assert "byte(s) of content went missing" in logs
     # The file count never moved, so nothing else would have caught it.
     assert "file(s) went missing" not in logs
+
+
+def test_a_hash_manifest_is_not_a_file_of_the_event(tmp_path):
+    """M9: a folder holding only its manifest is still empty to the grouper."""
+    from src.pipeline_stages.screenshot_grouping import holds_no_files
+    from src.pipeline_stages.taxonomy import bookkeeping_dir_names
+
+    folder = tmp_path / "2026-07-15_(Wed) - 1. ######"
+    (folder / "__HASHES").mkdir(parents=True)
+    (folder / "__HASHES" / "manifest.tsv").write_text("# archive-manifest v1\n")
+    ignored = bookkeeping_dir_names({})
+
+    assert holds_no_files(folder, ignored)
+    (folder / "__EXIF").mkdir()
+    (folder / "__EXIF" / "shot.jpg._exif").write_text("x")
+    assert not holds_no_files(folder, ignored)

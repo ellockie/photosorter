@@ -2062,11 +2062,15 @@ def folder_holds_no_files(folder, run):
         run.report("warn", "  ! %s cannot be listed: %s" % (folder, error))
         return None
 
+    # M9: a hash manifest is a record about the event, not a file of it, so a
+    # folder holding nothing else is still empty -- and its "__HASHES" travels
+    # with it into the parking area, like any other subfolder.
+    bookkeeping = run.grouping_settings.bookkeeping_dirs
     refused = []
-    for _directory, files in canonicalise.walk_bottom_up(
+    for directory, files in canonicalise.walk_bottom_up(
         folder, path_key(folder), refused
     ):
-        if files:
+        if files and Path(directory).name.casefold() not in bookkeeping:
             return False
     if refused:
         report_refused(run, refused, indent="  ")

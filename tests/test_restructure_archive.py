@@ -2720,3 +2720,18 @@ def test_a_special_folder_holding_days_is_never_stamped(tmp_path, config, specia
     run(str(root), "--steps", "6", "--apply", "--yes")
     renamed = trip.parent / month_entries(trip)[0]
     assert special in [path.name for path in renamed.iterdir()]
+
+
+def test_a_folder_holding_only_its_hash_manifest_is_parked_as_empty(tmp_path, config):
+    """M9: a manifest is not a file of the event, so it does not keep one live."""
+    root = make_archive(tmp_path)
+    folder = make_event(root, "2026-07-15_(Wed)__00.00.00 - __TO_SPLIT__(EMPTY)",
+                        images=0)
+    (folder / "__HASHES").mkdir()
+    (folder / "__HASHES" / "manifest.tsv").write_text("# archive-manifest v1\n")
+
+    assert run(str(root), "--steps", "1", "--apply", "--yes") == 0
+
+    parked = july_of(root) / PARKING / "2026-07-15_(Wed)__00.00.00 - __TO_SPLIT__(f=1_EMPTY)"
+    assert (parked / "__HASHES" / "manifest.tsv").is_file()     # moved, never deleted (T1)
+    assert not folder.exists()
