@@ -23,6 +23,24 @@ for its tool.
 (`P1`, `N3`, …); cite the ID when reporting a violation. §8 is the normative
 machine-readable form of everything above it — parse that, not the prose.
 
+**Terms.** The rules use these words in one sense each.
+
+| Term | Meaning |
+| --- | --- |
+| media | An image or a video, by the extension lists of §8 (`lossy_images`, `other_images`, `raw_images`, `videos`). Nothing else is media — not a preview, not recognised text, not an extracted motion clip. |
+| shot | One exposure. It may exist as several files: a camera JPEG, its RAW, an edit, a resize. |
+| representative | The one file of a shot that sits at the top level of its dated folder (F5). |
+| subject | The media file a companion is named after (X1). |
+| companion | Any file named after a subject and travelling with it: a `._exif` sidecar, a preview (X6), recognised text (X15), an extracted motion clip (X16). |
+| sidecar | Strictly, a `._exif` companion — the sense §8 `sidecars.extensions` and the counts `e`/`c` use. X6, X15 and T9 also say "sidecar" of the other companion kinds; where the difference matters a rule names the extension. |
+| unit | A subject together with all its companions; what moves when a shot moves (X5, K9). |
+| dated folder | A folder whose name opens with the §2 prefix. |
+| leaf | A dated folder holding no dated child. "Event folder" means the same thing. |
+| group | A dated folder holding dated children and no media (§3). |
+| taxonomy subfolder | One of the closed `__` set of §4, inside a leaf. |
+| parking area | `__EMPTY_SUBFOLDERS` or `__ORPHANS` (§4.1), beside dated folders, never inside a leaf. |
+| legacy container | A `##   …   ##` folder the old CLI wrote (§4.2). |
+
 ---
 
 ## 0. Scope — what is governed, and what is not
@@ -121,7 +139,7 @@ from P6 and reports any other under J4.
 | P1 | `<ROOT>` is configured per run. Only its four-digit `<YYYY>` children are in scope; every other root entry is a working area and MUST be left alone (see §0). |
 | P2 | Year folder name is exactly four digits. Nothing else at that level. |
 | P3 | Month folder is `NN. Month` — zero-padded number, dot, space, **fixed English** month name (`01. January` … `12. December`). Never locale-derived. |
-| P4 | Below a month folder, every directory MUST be a dated folder (§2) — leaf or group (§3) — an allowed subfolder (§4), or a parking area (§4.1). There is no fourth kind. |
+| P4 | **Directly under a month folder**, every entry MUST be a dated folder (§2) — leaf or group (§3) — or a parking area (§4.1); no loose file, and no taxonomy subfolder, which belongs inside a dated folder (§4). **Deeper**, every directory MUST be a dated folder, a parking area where H2 allows one, or an allowed subfolder (§4) inside a leaf. There is no fourth kind. |
 | P5 | The year and month a folder sits under MUST match the date in its own name, after the N7 day shift. A folder that does not is **moved to the year and month its own name states** — the leaf case of what C12 does for a group, and asked the same way: only under `--apply`, and only after the move has been reported in full and confirmed. One confirmation covers the run, not one per folder: a run is one year tree, and a question asked sixty times is a question that stops being read. The date is never invented (N6) — a name nobody can parse is reported and left where it is, and the year folder a move needs is created if it is not there. |
 | P6 | Directly under a year folder sit its **month folders**, optionally **one `__DUPLICATES`** (S7b — the legacy pool, still read), and optionally **one `__LOGS`** (§0.3). There is no fourth kind. A tool MUST NOT read either as a month folder, and MUST NOT walk into either looking for dated folders: what is in `__DUPLICATES` lost a name collision and is waiting for a person, not for the next pass, and `__LOGS` is tool bookkeeping no rule governs (J2). |
 
@@ -140,7 +158,7 @@ prefix:  YYYY-MM-DD_(Ddd)__HH.MM.SS      canonical — DOUBLE underscore before 
 | --- | --- |
 | N1 | Weekday is the fixed English set `Mon Tue Wed Thu Fri Sat Sun`. Never `strftime("%a")` — a Polish-locale host must not write `(pt)`. |
 | N2 | The weekday is **decorative**. A wrong or stale one MUST NOT invalidate a folder; correct it, never reject it. |
-| N3 | The time is the capture time of the folder's earliest file: earliest media where there is any, otherwise earliest `._exif` sidecar. For a group (§3) it is the earliest file in its whole subtree, and the group also carries the latest (C8). |
+| N3 | The time is the capture time of the folder's earliest file: earliest media where there is any, otherwise earliest `._exif` sidecar. **Earliest is taken over the whole subtree, not the top level** — a RAW in `__RAW` or a video in a subfolder dates the day as well as a representative does — and it is read off each file's **leading stamp** (F1), so a file without one (a `__TO_RENAME__` video, an unkeyed derivative) is ignored, never guessed at. For a group (§3) it is the earliest file in its whole subtree, and the group also carries the latest (C8). |
 | N4 | Two folders in one month folder MUST NOT share a name. The time is what separates two events on one day — which is why date-only is legal but discouraged. |
 | N5 | Historical prefixes `YYYY-MM-DD_(Ddd)_HH.MM.SS` (single underscore) and `YYYY-MM-DD__HH.MM.SS` (no weekday) MUST still be **read**. They MUST NOT be newly **written**. |
 | N6 | Only the **time** half of a prefix may ever be derived from folder contents. The **date** MUST NOT — rewriting it would move the folder out from under its month folder. A date that cannot exist (`2026-02-31`) is reported, never invented. A group's start date is not derived from contents in this sense: it is read off the **names** of the dated folders beneath it (C5), each a claim somebody already made about a day. |
@@ -160,6 +178,18 @@ because one misfiled stray must not rewrite the name of a day that was right.
 `--keep-times` restores the older behaviour of filling a blank only.
 
 ### Tails
+
+A leaf's tail says where it stands in review. Exactly one applies at a time:
+
+| Tail | Meaning | Written by | Replaced when |
+| --- | --- | --- | --- |
+| none (bare prefix) | Legal, says nothing | anything that creates a dated folder | a tool marks it or a person names it |
+| ` - __TO_SPLIT__(<counts>)` (N10) | A day not yet split into sub-events; the counts are the review job | intake and the canonicaliser, counts rebuilt every run | the grouper splits it or a person names it |
+| ` - __TO_SPLIT__(…EMPTY)` (N10a) | No file anywhere beneath it | the canonicaliser, which then parks it (H4) | never — it is a record |
+| ` - __TO_LABEL__` (N11) | Split or gathered, still unnamed | C4's migration; C16 for a group | a person names it |
+| ` - <description>` (N8) | Named by a person — finished (T7) | a person | only by a person |
+
+A folder that gains a dated child stops being a leaf and takes N9 instead (C1, C2).
 
 | ID | Tail | Meaning |
 | --- | --- | --- |
@@ -756,6 +786,7 @@ and a record of what its clock was doing.
 | --- | --- |
 | K1 | **The leading stamp (F1) is local wall time** where the shot was taken: the zone of the trip in force at the true instant, otherwise home. Home is a country, and its DST is the zone's own, never typed. |
 | K2 | **The camera's reading is never modified.** A tool MUST NOT write the capture time in a media file's EXIF. The `._exif` sidecar keeps `Date/Time Original` as the camera wrote it, and every stamp is derived from that reading plus the clock record — so re-deriving is idempotent, and removing a record entry and re-running reverses it. |
+| K2a | **Here the sidecar is the source, not the file** — the opposite of F9a-i and X16b, and on purpose: re-dating reads every shot in a tree, and opening tens of thousands of media files over a network on each run is not practical where reading their sidecars is. The cost is F9a-i's hazard: a sidecar left describing a different file yields a wrong stamp. It is bounded, not removed, by K9's confirmation per folder and by every re-date being reversible (K2). |
 | K3 | **The clock record is one file for every photo root**: `timezone.json` beside the configuration, never inside an archive. It holds `home`, `mobiles`, `trips` (country, local `from`/`to`), `camera_clocks` (per camera: the first reading *after* an adjustment, and what the clock then followed — `home`, `local`, `home-winter`, `home-summer`, a zone, or a fixed offset) `calibrations` (a reading against the true local time) and `order_accepted` (folders whose out-of-order names are expected, K8). |
 | K4 | **Corrections are whole seconds.** A calibration's remainder is rounded half away from zero. The sub-second a camera recorded (F9) is kept exactly as written, so a shot's second and its fraction still belong together. |
 | K5 | **Defaults shift nothing that was not recorded**, with one exception that is the point of the rule: outside every trip, a camera with no record is taken as right; **inside a trip**, a camera with no record is taken as still on **home** time, and its shots are shifted — reported as *assumed* wherever they are shown. A calibration's error applies constantly across its clock segment, back to the camera's first shot for the first one. |
@@ -891,7 +922,7 @@ never media.
 | ID | Rule |
 | --- | --- |
 | M1 | **One manifest per dated leaf folder**, at `<dated folder>\__HASHES\manifest.tsv`. A group (§3) carries none: it holds only geodata (C3), which an index reads for itself. |
-| M2 | **It covers every file below the dated folder, at any depth** — the taxonomy subfolders included (`__RAW\IMG_1.CR3`, `__EXIF\IMG_1.jpg._exif`) — **except** `__HASHES` itself, `__DUPLICATES` and `__NAS_DUPLICATES`. A file parked as a duplicate is not a copy worth finding, and listing it would let it vouch for its own twin. Paths are relative to the dated folder, with `/` as the separator. |
+| M2 | **It covers every file below the dated folder, at any depth** — the taxonomy subfolders included (`__RAW\IMG_1.CR2`, `__EXIF\IMG_1.jpg._exif`) — **except** `__HASHES` itself, `__DUPLICATES` and `__NAS_DUPLICATES`. A file parked as a duplicate is not a copy worth finding, and listing it would let it vouch for its own twin. Paths are relative to the dated folder, with `/` as the separator. |
 | M3 | **Format.** UTF-8, LF line ends, tab-separated. The first line is `# archive-manifest v1`, the second the column names `path`, `size`, `mtime_ns`, `algo`, `digest`. One row per file, sorted by path in ordinal order, so two runs over unchanged files write identical bytes. |
 | M4 | **`algo` is `md5` today**, the digest lower-case hex — the one hash the archive already writes into `_DUPE_` names (F4a). A reader meeting an `algo` it does not know ignores that row and hashes the file itself; it never fails the folder. |
 | M5 | **A row is advisory.** It says what the file was, not what it is. A reader trusts a row only when the file's size is equal and its modification time is equal **at whole-second resolution** (filesystems and copy tools differ below that); anything else is re-hashed. A row for a file that is gone is dropped; a file with no row is hashed. A mismatch is never an error. |
@@ -903,7 +934,9 @@ never media.
 **Built:** the writer, M1–M9 — `src/pipeline_stages/hash_manifest.py` (engine) and
 `tools/write_hash_manifests.py` (dry run by default, `--apply` writes). **Not built:** S8's
 parking, the archive index and the PC stage that parks a file; they are specified in
-`docs/NAS_ARCHIVE_INDEX_DESIGN.md`.
+`docs/NAS_ARCHIVE_INDEX_DESIGN.md`. **M9's second half is not enforced either:** the count
+bracket and the `EMPTY` test (N10a) do not yet skip `__HASHES`, so a `manifest.tsv` counts
+into `s` and keeps an otherwise empty folder from reading `EMPTY`.
 
 ---
 
@@ -914,7 +947,7 @@ Any tool writing to the archive, first-party or third-party:
 | ID | Rule |
 | --- | --- |
 | T1 | **No file and no non-empty directory is deleted.** Move, rename, report. A structural directory verified empty MAY be removed where a rule explicitly calls for it (H6); it carries no archive content to lose. |
-| T2 | **Rename, never replace.** `os.rename`, not `os.replace` — an unexpected collision must fail loudly, not destroy the file it lands on. |
+| T2 | **Rename, never replace.** A move or rename MUST fail when its destination exists — an unexpected collision must fail loudly, not destroy the file it lands on. The rule is the **no-replace property**, not a function name: on Windows `os.rename` has it and `os.replace` does not, but on POSIX `os.rename` replaces silently, so a tool running there needs `renameat2(RENAME_NOREPLACE)`, a hard link followed by an unlink, or an exclusive create. |
 | T3 | **Report before writing.** Default run is a report; changes require an explicit `--apply`; every applied change is journalled so it can be replayed backwards. |
 | T4 | **Never follow reparse points** — junctions, symlinks, mount points. Refuse and report each. |
 | T5 | **Resolve a mapped drive to its UNC once, up front.** A drive letter is a per-session alias that can be remapped between check and write. |

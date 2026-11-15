@@ -73,27 +73,27 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 - [ ] **12. Unkeyed derivatives have two resting places.** D3 says the leaf's
   `__EDITED`; S6 says the leaf's `__PROCESSED`. Pick one or state when each
   applies.
-- [ ] **13. P4 allows "an allowed subfolder (§4)" directly under a month
+- [x] **13. P4 allows "an allowed subfolder (§4)" directly under a month
   folder**, but §4 says those live inside a dated folder.
-- [ ] **14. N3 "earliest file" is underspecified.** Top level only, or the
+- [x] **14. N3 "earliest file" is underspecified.** Top level only, or the
   subtree including `__RAW`, `__DUPLICATES` and unstamped
   `__VIDEOS_TO_RENAME` files?
 - [ ] **15. Does `manifest.tsv` count?** M9 says it is not a file of the event,
   but no `__HASHES` exclusion was found in the count code. Verify before the
   manifest writer is committed, or a sealed empty folder stops being `EMPTY`.
-- [ ] **16. K2 derives stamps from the sidecar's `Date/Time Original`**, while
+- [x] **16. K2 derives stamps from the sidecar's `Date/Time Original`**, while
   F9a-i and X16b say a sidecar can describe a different file. Say why it is
   safe here or add a check.
 - [ ] **17. Extensions.** `.mpo` is in `raw_images` while `__3D` is described
   as holding MPO; M2's example uses `.CR3`, which is not in the list; no
   `.mts`/`.3gp`/`.m4v`. Confirm against what the archive holds.
-- [ ] **18. T2 is written as a Python call** (`os.rename`, not `os.replace`).
+- [x] **18. T2 is written as a Python call** (`os.rename`, not `os.replace`).
   On Linux, where the NAS index runs, `os.rename` replaces silently. State the
   rule as "no-replace".
-- [ ] **19. Marker lifecycle is never stated in one place.** Add a short table
+- [x] **19. Marker lifecycle is never stated in one place.** Add a short table
   of when a folder is date-only, `__TO_SPLIT__`, `__TO_LABEL__`, named or
   `EMPTY`, and what moves it between them.
-- [ ] **20. Add a glossary.** Media, representative, subject, companion,
+- [x] **20. Add a glossary.** Media, representative, subject, companion,
   sidecar, unit, leaf, group and event folder are used loosely; X6 calls
   previews sidecars while §8 `sidecars.extensions` is only `._exif`.
 
@@ -117,14 +117,14 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 
 ## Phase 4 — repo hygiene (low risk)
 
-- [ ] **24. `AGENTS.md` is stale and loaded every session.** It says v1.0,
+- [x] **24. `AGENTS.md` is stale and loaded every session.** It says v1.0,
   "steps 7 and 8 are placeholders", a "seven-step" tool, "1 test file
   (6 cases)" (there are 41), and its conventions describe the legacy CLI
   (`_TASK_*`), not the pipeline.
-- [ ] **25. Untrack `_Backup/`** (61 MB, including images) and
+- [x] **25. Untrack `_Backup/`** (61 MB, including images) and
   `src/photosorter.egg-info/`. Use `git rm --cached` only, with no history
   rewrite, given the Dropbox risk.
-- [ ] **26. Remove dead packaging and launchers.**
+- [x] **26. Remove dead packaging and launchers.**
   - `setup.py` and `requirements.txt` disagree with `pyproject.toml`.
   - `_photomover.bat` calls `photo_mover_from_ready.py`, which does not exist.
   - `setup_venv.bat` and `activate_venv.bat` hardcode a venv path.
@@ -136,7 +136,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 - [ ] **29. `README.md` (1,249 lines) restates the naming convention and about
   480 lines of maintenance-tool docs.** Cut it to an overview that links to
   the standard.
-- [ ] **30. Stale section banners in `restructure_archive.py`** ("Steps 1 and
+- [x] **30. Stale section banners in `restructure_archive.py`** ("Steps 1 and
   3 — canonicalise", "Step 2 — group") no longer match the docstring's 0–8
   numbering.
 
@@ -170,3 +170,22 @@ them being single leaf modules.
 Phases 1 and 4 are an afternoon each and independent. Phase 2 needs decisions
 from the archive owner. Phase 3 is the one that makes future work faster.
 Phase 5 follows Phase 3.
+
+## Progress notes
+
+- **2026-11-13 — Phase 1 done** (items 1–11). Item 3 settled as "the standard
+  follows the code": S7b allows the year-level `__DUPLICATES` as a last resort.
+- **2026-11-15 — Phase 2, the items the code already answers** (13, 14, 16, 18,
+  19, 20) are written into the standard, each as a clarification of existing
+  behaviour. Phase 4 items 24, 25, 26 and 30 are done.
+- **Item 15 — verified, still open.** Nothing in the count code skips
+  `__HASHES`, so a `manifest.tsv` counts into `s` and stops a folder reading
+  `EMPTY`. The standard now says M9's second half is not enforced. Fix in
+  `nested_contents` / the count helpers before manifests are written at scale.
+- **Item 17 — half done.** M2's example now uses `.CR2`. Whether `.mpo` is RAW
+  and which video and RAW extensions are missing needs the archive owner.
+- **Item 12 — open.** D3 (`__EDITED`) versus S6 (`__PROCESSED`) is a rule
+  decision; nothing implements either yet.
+- **Items 27–29 — open.** `src/dashboard/` is confirmed unused by
+  `src/server.py` (it serves `src/pipeline/static`), not yet deleted. Which
+  harness folders to keep, and the README cut, need the owner's say.
