@@ -7,8 +7,19 @@
 ## READ FIRST — THE ARCHIVE STANDARD
 
 **`ARCHIVE_STANDARD.md` (repo root) defines the target shape of the photo + video
-archive on disk.** Read it before writing or changing any code that creates, moves,
-renames or scans archive folders. It defines:
+archive on disk.** Before writing or changing any code that creates, moves, renames
+or scans archive folders, read its **Terms and Rule index** (the first ~80 lines),
+then **the section you are about to touch** — not the whole file. It comes in four
+parts:
+
+| File | Holds | Read it when |
+| --- | --- | --- |
+| `ARCHIVE_STANDARD.md` | The rules, by ID | Always: the index, then your section |
+| `archive_standard.yaml` | §8: every regex, marker, folder name and extension, machine-readable | You need an exact pattern or list; `tests/test_standard_yaml_matches_code.py` holds it to the code |
+| `docs/ARCHIVE_STANDARD_STATUS.md` | What is implemented, where, and which test covers it | Before assuming a rule is enforced |
+| `docs/ARCHIVE_STANDARD_RATIONALE.md` | Why a rule is the way it is; amendment history | Before proposing to change a rule |
+
+The standard defines:
 
 - the path `ROOT/<YYYY>/<NN>. <Month>/<dated folder>/…` and what may sit at each level
 - the dated-folder and media-file naming grammars, and the historical forms still read
@@ -22,12 +33,14 @@ renames or scans archive folders. It defines:
   exactly one module. Never restate one in a stage.
 
 Rules carry stable IDs (`P1`, `N3`, `C2`, `S1`, `F5`, `X4`, `T2`); cite the ID.
-§8 is the machine-readable YAML form — parse that, not the prose.
+`archive_standard.yaml` is the machine-readable form — parse that, not the prose.
+A change to a rule changes the standard, the YAML, the status and the rationale
+together, and bumps the version in both the standard's first line and the YAML.
 
 It is **settled** (v1.8 at the time of writing; the version is in its first
-line and in §8) — every rule is decided — and it is also written to be handed
+line and in the YAML) — every rule is decided — and it is also written to be handed
 to third-party tools, so it describes the target, not necessarily the current
-code. What is enforced is whatever a section's *Implemented* note says: the
+code. What is enforced is whatever the status document says: the
 restructure tool maintains groups (§3), parking areas (§4.1), companion
 placement and legacy migration (§6, §4.2), and its steps 7 and 8 are the
 compliance checker and the prompted fixer (§7, `tools/archive_compliance.py`).

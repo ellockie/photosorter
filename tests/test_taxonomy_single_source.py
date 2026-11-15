@@ -19,12 +19,11 @@ from src.pipeline_stages.taxonomy import \
     taxonomy_folder
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-STANDARD = REPO_ROOT / "ARCHIVE_STANDARD.md"
+STANDARD = REPO_ROOT / "archive_standard.yaml"
 
 
 def _standard_block() -> str:
-    text = STANDARD.read_text(encoding="utf-8")
-    return re.search(r"```yaml\n(.*?)```", text, re.S).group(1)
+    return STANDARD.read_text(encoding="utf-8")
 
 
 def _standard_list(key: str) -> set[str]:

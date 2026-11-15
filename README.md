@@ -10,18 +10,19 @@ The project is currently in a transition period. The default batch file still ru
 archive on disk** — the year/month/event path, the dated-folder and file naming
 grammars, container marking, the closed set of `__` subfolders, and sidecar
 behaviour. It is written to be handed to third-party tools (group renamers,
-viewers, dedupers) as the contract they implement against: §8 is a machine-readable
-YAML block carrying every regex, folder name and marker.
+viewers, dedupers) as the contract they implement against: its §8,
+[`archive_standard.yaml`](archive_standard.yaml), is the machine-readable form
+carrying every regex, folder name and marker.
 
 Read it before writing any stage or tool that creates, moves, renames or scans
 archive folders. The sections below describe what the current code does; where the
 two disagree, the standard is the intent and the code is the gap.
 
-Currently **v1.1, settled, partially enforced by the restructure tool** — and
-existing tools are not assumed compliant. Settled means the rules are decided,
-not that the code implements them: §7's fixing tool is steps 7 and 8 of the
-restructure tool, and what it covers is listed there rule by rule; everything
-outside that list is still a contract waiting for its tool.
+It is **settled and partially enforced** — existing tools are not assumed
+compliant. Settled means the rules are decided, not that the code implements them:
+[`docs/ARCHIVE_STANDARD_STATUS.md`](docs/ARCHIVE_STANDARD_STATUS.md) records what is
+built, and [`docs/ARCHIVE_STANDARD_RATIONALE.md`](docs/ARCHIVE_STANDARD_RATIONALE.md)
+why each rule is the way it is and how it has been amended.
 
 ## Current Default Behaviour
 

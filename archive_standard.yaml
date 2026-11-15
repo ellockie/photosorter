@@ -1,0 +1,475 @@
+# Photo & Video Archive Standard -- machine-readable definitions.
+#
+# NORMATIVE. This file is section 8 of ARCHIVE_STANDARD.md: a conforming tool
+# parses it rather than the prose, and tests/test_standard_yaml_matches_code.py
+# holds it equal to this repo's central modules. Regexes are Python flavour,
+# matched against a single path component. Rule IDs in comments (P1, N3, C6...)
+# refer to ARCHIVE_STANDARD.md.
+
+standard: photo-archive
+version: 1.8
+status: settled
+
+path:
+  levels: [root, year, month, dated_folder, "dated_folder*", subfolder]
+  year: '^\d{4}$'
+  year_level_entries: [month_folder, "__DUPLICATES", "__LOGS"]  # P6/S7/0.3 - no fourth kind
+  year_level_duplicates_are_walked: false              # P6 - not a month folder, not descended into
+  year_level_logs_are_walked: false                    # J2 - skipped by name, never reported
+  logs_below_year_level: report_never_walk             # J4 - a __LOGS is a year's or nobody's
+  misplaced_dated_folder:               # P5
+    action: move_to_the_year_month_its_name_states
+    date_from: folder_name_only         # N6 - never inferred from contents
+    performed_by_tool: true
+    requires_apply: true
+    prompts_per_run: true               # one confirmation, all folders listed first
+    creates_missing_year_and_month: true
+    otherwise: report                   # a refusal, or a name that cannot be parsed
+  month: '^(0[1-9]|1[0-2])\. (January|February|March|April|May|June|July|August|September|October|November|December)$'
+  month_names:
+    "01": "01. January"
+    "02": "02. February"
+    "03": "03. March"
+    "04": "04. April"
+    "05": "05. May"
+    "06": "06. June"
+    "07": "07. July"
+    "08": "08. August"
+    "09": "09. September"
+    "10": "10. October"
+    "11": "11. November"
+    "12": "12. December"
+  out_of_scope_root_entries: ["____INGEST_PIPELINE", "____TO_SORT", "__PROCESSED", "_Innych", "__LOGS"]
+  migration_sources: {"__PROCESSED": derivatives}       # section 0.1
+  opt_in_ingest_sources: {"_Innych": foreign_origin}    # section 0.2, never automatic
+  tool_bookkeeping: {"__LOGS": run_journals}            # section 0.3, never reported as a violation
+                                                        # J1: also at <YYYY>/__LOGS, per year tree
+
+stamp:
+  weekdays: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+  descriptor: "YYYY-MM-DD_(Ddd)__HH.MM.SS"
+  strftime_write: "%Y-%m-%d_({weekday})__%H.%M.%S"
+  date: '\d{4}-\d{2}-\d{2}'
+  time: '\d{2}\.\d{2}\.\d{2}'
+  # canonical form — the only one that may be WRITTEN
+  write: '^(\d{4})-(\d{2})-(\d{2})_\((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\)__(\d{2})\.(\d{2})\.(\d{2})'
+  # every form that must be READ; groups = y,m,d,H,M,S
+  read: '^(\d{4})-(\d{2})-(\d{2})(?:[ _]+\([A-Za-z]{3}\))?[ _]+(\d{2})\.(\d{2})\.(\d{2})'
+  # folder prefixes only: the time half is optional. The "#" span end is the
+  # pre-v1.2 position, welded to the prefix - read here, never written (C15a).
+  read_folder_prefix: '^(\d{4}-\d{2}-\d{2})(?:[ _]+\([A-Za-z]{3}\))?(?:[ _]+(\d{2}\.\d{2}\.\d{2}))?(?:(#(?:(\d{2}\.\d{2}\.\d{2})|(?:(?:(\d{4})-)?(\d{2})-)?(\d{2})(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+(\d{2}\.\d{2}\.\d{2}))?)))?'
+  # C6-C10: the span end. WRITTEN as a full stamp only (C7); the time-only and
+  # abbreviated ends, and both older openers, are read (C15a-C15c)
+  range_end_separator: '___'          # C6 - the only one written
+  legacy_range_end_separator: '#'     # C15a - read forever, written never
+  legacy_spaced_range_end_separator: ' ___'   # C15b - v1.2; read forever, written never
+  range_end: '(?: ___|___|#)(?:(\d{2}\.\d{2}\.\d{2})|(?:(?:(\d{4})-)?(\d{2})-)?(\d{2})(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+(\d{2}\.\d{2}\.\d{2}))?)'
+  range_end_position: closes_the_name          # C6 - after the description, before the count
+  legacy_range_end_position: welded_to_prefix  # C15a
+  range_end_forms: ["___YYYY-MM-DD_(Ddd)__HH.MM.SS"]   # C7 - the only one written
+  legacy_range_end_forms: ["___HH.MM.SS", " ___HH.MM.SS", " ___YYYY-MM-DD_(Ddd)__HH.MM.SS", "#HH.MM.SS", "#YYYY-MM-DD_(Ddd)__HH.MM.SS", "#DD__HH.MM.SS", "#MM-DD__HH.MM.SS", "#YYYY-MM-DD__HH.MM.SS"]
+  # date fields omitted from the end are taken from the start; the time is never omitted
+  range_end_applies_to: group_only
+  range_end_required: true            # C6/C9 - on every group, single-day span included, always a full stamp
+  range_end_carries_weekday: true     # C7 - always the full stamp, same-day included
+  range_end_write_definitions: group  # group.span_end_cross_day; span_end_same_day is read only (C15c)
+  weekday_is_decorative: true
+  day_boundary: "04.44.44"          # capture <= this belongs to the previous day
+  day_boundary_config_key: day_boundary_time   # top level; "legacy" block still read
+  derivable_from_contents: [time]   # never [date]
+
+folder_tail:
+  named:      ' - (?P<description>.+)$'
+  # C1/C6/C14 - matched against the WHOLE folder name, not a tail: since v1.2
+  # the description sits between the two stamps rather than after them.
+  # The v1.2 spaced spelling (C15b) is read by the same pattern.
+  group:      '^(?P<base>.*?)(?P<marker>___GROUP___|___GROUP_| __GROUP)\[ (?P<description>.*?) \](?P<range_end>(?: ___|___|#)(?:\d{2}\.\d{2}\.\d{2}|(?:(?:\d{4}-)?\d{2}-)?\d{2}(?:(?:[ _]+\([A-Za-z]{3}\))?[ _]+\d{2}\.\d{2}\.\d{2})?))?(?:_?\((?P<counts>[nd]=\d+)\))?$'
+  legacy_group: ' - (?:____GROUP____|__CONTAINER__)(?:\((?P<counts>[nd]=\d+)\))?(?: - (?P<description>.+))?$'
+  to_split:   ' - __TO_SPLIT__\((?:(?P<counts>[nivecswfd]=\d+(?:_[nivecswfd]=\d+)*)|(?:(?P<empty_counts>[nivecswfd]=\d+(?:_[nivecswfd]=\d+)*)_)?(?P<empty>EMPTY))\)(?:_(?P<discriminator>\d+))?$'
+  to_label:   ' - __TO_LABEL__$'
+  legacy_placeholder: ' - 1\. ######$'
+  markers: ["___GROUP___", "__TO_SPLIT__", "__TO_LABEL__"]
+  legacy_markers: ["___GROUP_", " __GROUP", "____GROUP____", "__CONTAINER__"]  # C15/C15a/C15b/N13: read, converted, never written
+  group_description_open: "[ "        # C1 - padded a space each side, always written
+  group_description_close: " ]"
+  group_count_separator: "_"          # C6a - written; optional to read
+  count_letters: [n, i, v, e, c, s, w, f]   # fixed order, joined by "_"
+  legacy_count_letters: [d]           # C15a - "d" is the pre-v1.2 spelling of "n"
+  count_meaning:
+    n: nested dated child folders
+    d: nested dated child folders (pre-v1.2 spelling of "n")
+    i: top-level images
+    v: top-level videos
+    e: distinct subjects named by the subtree's sidecars, written only when != media count in subtree
+    c: sidecars beyond the first for any one subject; written whenever there are any
+    s: non-sidecar files below the top level
+    w: videos in __VIDEOS_TO_RENAME awaiting a name; a request to the cleanup tool
+    f: subfolders in subtree, written only alongside EMPTY
+  empty_marker: EMPTY               # holds no files anywhere; replaces the counts
+  empty_time: "00.00.00"            # stands in when an EMPTY folder has no time
+  discriminator: '_<n>'             # _2, _3 ... only on EMPTY names, only to keep N4
+
+group:
+  marker: "___GROUP___"
+  legacy_markers: ["___GROUP_", " __GROUP", "____GROUP____", "__CONTAINER__"]   # C15, C15a, C15b
+  name_shape: "<start stamp>___GROUP___[ <description> ]___<end>_(n=N)"   # C1/C6/C6a/C14
+  legacy_name_shapes:
+    - "<start stamp>#<end> - ____GROUP____(d=N) - <description>"   # C15a
+    - "<start stamp> __GROUP[ <description> ] ___<end>_(n=N)"      # C15b
+    - "<start stamp>___GROUP_[ <description> ]___<end>_(n=N)"      # C15c - <end> may be time-only
+  required_when: has_dated_child
+  undated_parent_of_dated_is_group: true      # C1a - stamped, name kept as description
+  never_promoted: ["_*", parking_areas, legacy_containers]   # C1a
+  marker_position: directly_after_start_stamp   # no space between them
+  description_position: in_brackets_after_marker
+  description_brackets_always_written: true   # C1/C16 - N11 goes inside them
+  child_date_tolerance_days: 1        # C13, measured against the whole span
+  start_date_from: whole_subtree_earliest_dated_folder   # C5 - a name, never a file stamp
+  start_time_from: whole_subtree_earliest_file    # C5
+  start_date_maintained_by_tool: true             # C11 - moves back or forward; C12 if the month changes
+  end_time_from: whole_subtree_latest_file        # C8
+  span_required: true                 # C6
+  span_end_position: closes_the_name                          # C6
+  span_end_same_day:  '___(?P<time>\d{2}\.\d{2}\.\d{2})'      # C15c - v1.5 time-only, read never written; matched FIRST
+  span_end_cross_day: '___(?P<date>\d{4}-\d{2}-\d{2})_\((?P<weekday>[A-Za-z]{3})\)__(?P<time>\d{2}\.\d{2}\.\d{2})'   # C7
+  span_end_legacy: ['___HH.MM.SS', ' ___HH.MM.SS', ' ___YYYY-MM-DD_(Ddd)__HH.MM.SS', '#HH.MM.SS', '#YYYY-MM-DD_(Ddd)__HH.MM.SS', '#DD', '#MM-DD', '#YYYY-MM-DD', "#<any of those>__HH.MM.SS"]   # C15a, C15b, C15c - read, never written
+  span_maintained_by_tool: true       # C11 - recomputed on every run that touches the subtree
+  description_from: [person, unanimous_child_description, "__TO_LABEL__"]   # C16, in order
+  description_marker_is_not_a_name: "__TO_LABEL__"   # C16/N11 - re-asked every run, never protected by T7
+  human_owns: [description]           # C11/T7 - the tail description, never the stamps
+  month_folder_from: start            # C12
+  month_folder_move:                  # C12 - settled v1.0
+    performed_by_tool: true
+    requires_apply: true
+    prompts_per_group: true
+    otherwise: report                 # P5 stands violated until a person acts
+  count_letters_allowed: [n]          # C14 - "d" read, never written (C15a)
+  count_separator: "_"                # C6a - "_(n=N)"; comes with the bracket
+  count_omitted_when: no_dated_children   # C6a - neither bracket nor separator
+  contents:                           # C3 - closed set
+    allowed: [dated_folder, group]
+    media: false
+    loose_files: false
+    taxonomy_subfolders: ["__GEOLOCATIONS"]  # C3a - the only one, geodata only
+    max_parking_areas: 1_per_kind            # C3/H4 - one __EMPTY_SUBFOLDERS, one __ORPHANS
+    max_geolocations: 1                      # C3a
+  geolocations:                       # C3a
+    holds: geodata                    # extensions.geodata; never media, never a subfolder
+    auto_populated: false             # S3 - recognised and preserved, never written
+    excluded_from: [span, counts]     # C14 - a track is filed, not hiding
+    belongs_here_when: span_exceeds_any_single_dated_child
+  loose_media_migration:              # C4 - migration only, runs once
+    action: move_into_new_dated_child
+    child_tail: " - __TO_LABEL__"
+    child_day_from: day_boundary      # N7
+    child_time_from: earliest_file    # N3
+    companions_travel_with_media: true    # X10
+    performed_by_tool: true           # C4 - settled v1.0
+    requires_apply: true
+    prompts_before_moving: true       # one prompt per group; refusal is reported
+    otherwise: report
+
+parking_areas:                        # section 4.1
+  closed_set: ["__EMPTY_SUBFOLDERS", "__ORPHANS"]           # H4
+  dated_prefix: false                 # H1
+  holds: [dated_folder, absolutely_empty_legacy_container]  # H3 / L4 - __EMPTY_SUBFOLDERS
+  may_appear: any_level_a_dated_folder_may                  # H2
+  may_appear_under: [month_folder, group]                   # H2 - and nowhere else
+  max_per_level: 1                                          # H2 - one of each kind
+  traversal_boundary: true                                  # H1/H5
+  excluded_from: [grouping, reconciliation, group_span]     # H5
+  misplaced_migration:                                      # H6
+    when: parent_is_neither_month_folder_nor_group
+    action: merge_entries_into_nearest_allowed_level_above
+    into_area_of_the_same_name: true                        # H9 - never pooled
+    recursive: true
+    collision: append_discriminator
+    remove_source_when_verified_empty: true                 # T1
+  above_its_level: report_never_move                        # H7 - e.g. under a year
+  discriminator: '_<n>'               # L4
+  orphans:                            # H9-H11
+    folder: "__ORPHANS"
+    holds: [companion]                # files only; no directories, no media
+    loose_files: true                 # the H5 exemption
+    placement: nearest_allowed_level_at_or_above_the_orphan  # H2
+    collision: prepend_discriminator  # H10 - the trailing extension must survive (X2)
+    discriminator: '_<n>_'            # H10 - in front of the name, not behind it
+    subject_searched_in: whole_archive    # X4 - never one folder
+    performed_by_tool: true           # section 7, steps 7/8
+    requires_apply: true
+    delete: never                     # H11 / T1
+    no_allowed_level_above: report_and_leave                # H11
+
+manifests:                            # section 6.1
+  folder: "__HASHES"
+  file: "manifest.tsv"
+  written_at: dated_leaf_folder_only            # M1 - a group carries none
+  header: "# archive-manifest v1"
+  columns: [path, size, mtime_ns, algo, digest] # M3
+  separator: tab
+  encoding: utf-8
+  line_end: lf
+  path_separator: "/"                           # M2 - relative to the dated folder
+  covers: every_file_below_the_dated_folder     # M2 - taxonomy subfolders included
+  excluded: ["__HASHES", "__DUPLICATES", "__NAS_DUPLICATES"]   # M2
+  sorted_by: path_ordinal                       # M3
+  algo_written: md5                             # M4
+  digest_case: lower
+  unknown_algo: ignore_row_and_rehash           # M4
+  row_is: advisory                              # M5
+  mtime_compared_at: whole_seconds              # M5
+  replace: write_temp_then_replace              # M6 - the one stated exception to T2
+  requires_apply: true                          # M6 / T3
+  delete: never                                 # T1
+  reader_writes_to_archive: never               # M7
+  carries_leading_stamp: false                  # M9
+
+subfolders:
+  closed_set: true
+  also_allowed: dated_child_folder
+  year_level_allowed: ["__DUPLICATES", "__LOGS"]   # S7b/P6 - the legacy pool of collision losers; run journals (0.3)
+  year_level_migrates_to_event_level: false   # S7b - nothing drains the year-level pool automatically (L5)
+  may_nest: false
+  may_nest_exception: ["__EXIF", "__PREVIEWS", "__OCR", "__VIDEOS_EXTRACTED"]   # S2 / X11: sidecar folders, one level
+  tool_written:
+    - "__DUPLICATES"
+    - "__EDITED"
+    - "__EXIF"
+    - "__EXPORTED"
+    - "__GEOLOCATIONS"
+    - "__HASHES"
+    - "__NAS_DUPLICATES"            # S8 - twin held in the permanent archive
+    - "__OCR"
+    - "__PREVIEWS"
+    - "__RAW"
+    - "__RAW_EXTRACTED_JPGS"
+    - "__RESIZED"
+    - "__VIDEOS_EXTRACTED"
+    - "__VIDEOS_TO_RENAME"          # purpose fixed by V8
+  legacy:                           # S5: recognised when read, never written
+    - "__VIDEOS"
+    - "__EXTRACTED_VIDEOS"
+    - "__EXTRACTED"                 # renamed to __RAW_EXTRACTED_JPGS
+    - "__2_SHARE"                   # renamed to __TO_SHARE
+  hand_curated:                     # recognised, never auto-populated
+    - "__TO_SHARE"
+    - "__3D"
+    - "___OTHER"
+    - "__PANORAMAS"
+    - "__PEOPLE"
+    - "__PROCESSED"                 # S6; the root folder of that name is §0.1
+    - "__SHARED"
+
+files:
+  leading_stamp_required: true
+  leading_stamp_exemptions: ["^__TO_RENAME__", "unkeyed derivative in __EDITED", "manifest in __HASHES"]  # V10, D5, M9
+  markers:                            # in-name markers, distinct from folder_tail.markers
+    raw: "RAW__"                      # F2
+    to_rename: "__TO_RENAME__"       # V8; a prefix, anchor it to ^
+    author: "@"                       # F8; sigil opening the author token
+    estimated_stamp_reserved: "__EST__"   # V5: reserved, nothing writes it today
+  grammar: "<stamp>[.<sss>][__RAW]__f<ap>__T<exp>__L<focal>__I<iso>__<CAM>[__@<AUTHOR>][_<n>][_HAS_RAW|_FROM_RAW][_HAS_EDIT].<ext>"
+  raw_marker: "RAW__"
+  raw_extension_case: upper
+  lossy_extension_case: lower
+  author_marker:                      # F8 -- who took it, vs <CAM> = what took it
+    token: "__@<SYMBOL>"
+    position: after_camera_symbol_before_representative_suffixes
+    owner_symbol: ""                  # F8a: the archive owner carries no marker
+    table: author_symbols             # config; name -> symbol, no built-in list
+    unknown_name: write_nothing_and_report          # F8d: never fall back to the owner
+    sources: [ingest_batch, exif_artist]            # F8e, both through the one table
+  representative_suffixes: ["_HAS_RAW", "_FROM_RAW", "_HAS_EDIT"]   # fixed order
+  representative_suffixes_exclusive: ["_HAS_RAW", "_FROM_RAW"]      # F3a
+  legacy_representative_suffixes: ["_RAW", "_EXT", "_EDT"]          # F3b: read, never written
+  collision_suffixes:
+    duplicate: "_DUPE_<md5>_<n>"      # F4a: byte-identical ONLY
+    differing: "_DIFF_<md5>_<n>"
+    differing_legacy: "_DIFFERS_<md5>_<n>"     # F4c-ii: read, never written
+    differing_worn_by: both_members            # F4c: neither keeps the plain name
+    differing_placement: event_folder_top_level        # F4c: never parked
+    differing_never_ranked_by: [modification_time, file_size]   # F4c
+    low_resolution: "_LOWRES_<md5>_<n>"   # F4
+    parked_in: "<dated folder>/__DUPLICATES"   # S7 - byte-identical losers only
+    parked_in_legacy: "<YYYY>/__DUPLICATES"    # S7b - read; written only when the subject sits in no dated folder
+    occupant_lookup_includes_diff_family: true # F4c-i
+    low_resolution_requires: strictly_smaller_pixel_dimensions   # F10
+    low_resolution_placement: "__RESIZED"      # F10d - never the top level
+  siblings:                           # F9 - two exposures inside one second
+    evidence: exif_subsectimeoriginal_present_on_both_and_differing   # F9a
+    read_from: media_file_not_sidecar          # F9a-i
+    sidecar_fallback_when: report_has_no_capture_time      # F9a-i
+    subsecond_token: ".<sss>"         # on the time half of the stamp
+    subsecond_source: "SubSecTimeOriginal"     # never SubSecTime/Digitized
+    ordinal_token: "_<n>"             # F9b - only when a person says so
+    ordinal_position: after_author_marker_before_representative_suffixes
+    ordinal_starts_at: 2              # the first sibling keeps the bare name
+    written_when: second_holds_more_than_one_shot    # F9c
+    removed_when: second_holds_one_shot              # F9c
+    decided_by: folder_not_file                      # F9c-i
+    collision_lookup_tries_both_forms: true          # F9c-ii
+    source: exif_only                                # F9c-iii - never derived
+    folders_carry_one: false          # F9e
+    join_key_unchanged: true          # F9d - readers stop at the seconds
+  top_level: representatives_only
+  max_representatives_per_shot: 1
+  absent_field_placeholders:          # V2: written, never omitted
+    aperture: "fNA"
+    exposure: "T---"
+    focal_length: "LNA"
+    iso: "I---s"
+    camera: "NOID"
+
+videos:
+  placement: top_level_beside_images  # V1 — a video is media, not a companion
+  sidecars_share_image_exif_dir: true # V3 — one __EXIF per dated folder
+  counts_as: v
+  estimated_stamp_reserved:          # V5: reserved, NOT implemented
+    marker: "__EST__"
+    written_today: false
+    open_question: which neighbours to interpolate between
+  unresolvable:                       # V8 — tagged AND moved, never one alone
+    tag: "__TO_RENAME__"
+    tag_position: prefix
+    name: "__TO_RENAME__<original name>"
+    keep_original_name: byte_for_byte
+    subfolder: "__VIDEOS_TO_RENAME"
+    companions_travel_with_it: true   # V8c — the one exception to sidecars_share_image_exif_dir
+    exempt_from_leading_stamp: true   # V10
+    warn: true
+    folder_count_letter: w
+    resolved_by: [write_real_stamp, drop_tag, move_to_top_level, decrement_w]  # V11
+    cleared_by: interactive_cleanup_tool   # V9: restructure step 8
+  legacy_videos_migration:            # V12
+    source_folder: "__VIDEOS"
+    source_folder_match: case_insensitive
+    stamped_name: move_one_level_up_unchanged
+    unstamped_name_time_from: [Date/Time Original, Media Create Date, Track Create Date, Create Date]
+    filesystem_times_allowed: false
+    metadata_reader_failure: leave_and_report
+    no_intrinsic_time: tag_and_move_per_V8
+    companions_travel_with_it: true
+    empty_source: park_below_month_per_L4
+
+sidecars:
+  extensions: ["._exif"]
+  naming: "<full media filename><sidecar extension>"
+  historical_naming_read: ["<media stem><sidecar extension>", "extension case variant"]  # X1a
+  historical_match: case_insensitive_stem_then_x10_location
+  historical_write: canonical_x1
+  match_by: trailing_extension        # not by stripping the media extension
+  expected_ratio: one_per_media_file
+  travels_with_media: true
+  placement:                          # X10-X13
+    subfolder: "__EXIF"
+    relative_to: folder_holding_the_subject
+    depth_below_subject: 1
+    segregated_by_media_kind: false   # stills and videos share one __EXIF per folder
+    nests_inside_other_subfolders: true    # the S2 exception; sidecar folders only
+    may_contain: [sidecars]           # never media, never further subfolders
+  previews:                           # X6-X9; placed by the same rule
+    subfolder: "__PREVIEWS"
+    extensions: [".THM.jpg", ".PREVIEW.jpg", ".thm", ".lrv"]   # X6a: longest match first
+    camera_extensions: [".thm", ".lrv"]        # lifted off the device
+    generated_extensions: [".THM.jpg", ".PREVIEW.jpg"]   # X6a: compound, tool-written
+    match_by: longest_trailing_extension       # X6a: ".jpg" alone would read as media
+    naming: "<full media filename><preview extension>"
+    counts_as: s                      # never i/v, never e
+    may_be_representative: false
+  ocr:                                # X15
+    subfolder: "__OCR"
+    extensions: [".OCR.txt", ".OCR.layout.txt"]
+    naming: "<full media filename><ocr extension>"
+    match_by: longest_trailing_extension
+    counts_as: s                      # never i/v, never e
+    may_be_representative: false
+    separate_from_exif: true          # __EXIF is what a camera recorded
+  extracted_videos:                   # X16
+    subfolder: "__VIDEOS_EXTRACTED"
+    extensions: [".MOTION.mp4"]
+    naming: "<full media filename><extracted video extension>"
+    match_by: longest_trailing_extension       # X6a: ".mp4" alone would read as media
+    counts_as: s                      # never i/v, never e
+    may_be_representative: false
+    own_sidecar: false                # the still's ._exif describes the moment
+    required_when: still_carries_embedded_video   # X16a
+    source_rewritten: false           # the embedded copy stays in the still
+    presence_read_from: media_file_not_sidecar    # X16b
+    tags_in_order: ["EmbeddedVideoFile", "MotionPhotoVideo", "MicroVideoOffset"]
+    overwrite: false
+    dry_run_reports_only: true
+  orphaned:                           # X4 - the subject is nowhere in the archive
+    action: park_in_orphans           # H9; see parking_areas.orphans
+    delete: never                     # X3 - the last record that it existed
+    searched_in: whole_archive        # a single-folder pass leaves it alone
+  missing_raw:                        # X14
+    generated_by: configured_exiftool
+    metadata_source: raw_itself
+    naming: canonical_x1
+    placement: x10
+    overwrite: false
+    dry_run_reports_only: true
+
+capture_time:                           # 5.3
+  stamp_is: local_wall_time             # K1 - trip zone at the true instant, else home
+  exif_written: false                   # K2 - the reading is never modified
+  derived_from: sidecar_date_time_original
+  record: timezone.json                 # K3 - beside the configuration, one for every root
+  record_keys: [home, mobiles, trips, camera_clocks, calibrations, order_accepted]
+  clock_states: [home, local, home-winter, home-summer, "<country or IANA zone>", "<+HH:MM fixed offset>"]
+  adjustment_reading: first_reading_after_adjustment
+  correction_resolution: whole_seconds  # K4 - rounded half away from zero
+  default_outside_trips: no_shift       # K5
+  default_inside_trip: home_time_assumed
+  first_segment_error: constant_back_to_first_shot
+  mobiles_corrected: false              # K6
+  declared_offset_is_input: false       # K7 - evidence only
+  name_order_vs_time_order: report_only # K8
+  order_accepted_matched_on: [date, description]  # K8 - muted, not fixed
+  redate:                               # K9
+    moves_unit: true
+    day_folder: sibling_with_same_description
+    creates_missing_month: true
+    rewrites_folder_date: false
+    collision: [F9, F4_report]
+    requires_apply: true
+    confirmation: per_folder            # yes / yes to all remaining / no
+  evidence: report_with_paste_lines     # K10
+  video_reading:                        # K11
+    utc_fields: [Create Date, Media Create Date, Track Create Date]
+    offset_fields: [Android Time Zone, Time Zone]
+    wall_with_offset_fields: [Creation Date, Creation Date Value]
+    without_offset: {mobile: utc_is_true_instant, camera: taken_as_camera_clock}
+    device_fields: [Camera Model Name, Device Model Name, Author, Android Model]
+    file_times_used: false              # V4
+
+extensions:
+  lossy_images: [".jpg", ".jpeg"]
+  other_images: [".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif"]
+  raw_images:   [".arw", ".cr2", ".crw", ".dng", ".mpo", ".rw2"]
+  videos:       [".mp4", ".mov", ".avi"]
+  previews:     [".THM.jpg", ".PREVIEW.jpg", ".thm", ".lrv"]   # sidecars, not media — X6/X6a
+  ocr:          [".OCR.txt", ".OCR.layout.txt"]   # sidecars, not media — X15
+  extracted_videos: [".MOTION.mp4"]   # companions, not media — X16
+  geodata:      [".gpx"]
+
+tool_obligations:
+  never_delete_files_or_nonempty_directories: true
+  may_remove_verified_empty_structural_directories: [nested_parking_area]
+  rename_not_replace: true
+  dry_run_default: true
+  journal_applied_changes: true
+  follow_reparse_points: false
+  resolve_mapped_drive_to_unc: true
+  long_path_prefix: '\\?\'
+  human_named_folder_is_final: true
+  # T9 - a program this project does not control is watched, not trusted.
+  census_around_external_tool:
+    scope: parent_of_the_folder_handed_over   # a split may consume the folder
+    counts: [files, media, sidecars, bytes]   # sidecars per X6; bytes catch an
+                                              # overwrite in place, which moves
+                                              # none of the other three
+    journal: [before, after]
+    on_decrease: stop_the_run
+  prompts_before: [group_loose_media_migration, group_month_folder_move, misplaced_dated_folder_move]  # C4/C12/P5
+  exit_codes: {clean: 0, pending_or_failed: 1, error: 2}

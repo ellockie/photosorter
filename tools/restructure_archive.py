@@ -398,7 +398,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CANONICALISE_TOOL_PATH = REPO_ROOT / "tools" / "canonicalise_timestamp_names.py"
 PIPELINE_STAGES_DIR = REPO_ROOT / "src" / "pipeline_stages"
 GROUPER_LAUNCH_MODULE_PATH = PIPELINE_STAGES_DIR / "grouper_launch.py"
-STANDARD_PATH = REPO_ROOT / "ARCHIVE_STANDARD.md"
+# The machine-readable half of the standard (its section 8), in its own file.
+STANDARD_PATH = REPO_ROOT / "archive_standard.yaml"
 
 # A year folder: exactly four digits and nothing else (ARCHIVE_STANDARD P2).
 YEAR_FOLDER_RE = re.compile(r"^\d{4}$")

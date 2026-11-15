@@ -23,11 +23,12 @@ def standard_definitions(path):
     """
     text = Path(path).read_text(encoding="utf-8")
     block = re.search(r"```yaml\s*\n(.*?)```", text, re.S)
-    if block is None:
-        raise ValueError("ARCHIVE_STANDARD.md has no section 8 YAML block")
+    # Section 8 lives in ``archive_standard.yaml``. A Markdown file carrying
+    # it in a fenced block, as ARCHIVE_STANDARD.md did up to v1.8, still reads.
+    body = block.group(1) if block else text
     sections = {}
     section = None
-    for line in block.group(1).splitlines():
+    for line in body.splitlines():
         header = re.fullmatch(r"([a-z_]+):\s*(?:#.*)?", line)
         if header:
             section = header.group(1)

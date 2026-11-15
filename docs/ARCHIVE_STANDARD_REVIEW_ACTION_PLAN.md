@@ -99,7 +99,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 
 ## Phase 3 — restructure the standard (the biggest gain)
 
-- [ ] **21. Split into three files.**
+- [x] **21. Split into three files.**
   - `ARCHIVE_STANDARD.md`: rules, grammars and examples only — the part to
     hand to third parties.
   - `docs/ARCHIVE_STANDARD_RATIONALE.md`: §9, the "Settled" notes and the long
@@ -107,11 +107,11 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
   - `docs/ARCHIVE_STANDARD_STATUS.md`: one table of rule, status (enforced /
     reported / unbuilt), module and test, replacing every scattered
     "Implemented" note and most of §7.
-- [ ] **22. Move §8 to `archive_standard.yaml`** and add a test that compares
+- [x] **22. Move §8 to `archive_standard.yaml`** and add a test that compares
   its regexes, markers, count letters and extensions with `stamps.py`,
   `grouping_names.py`, `taxonomy.py` and `default_config()`. That would have
   caught items 1, 6 and 7.
-- [ ] **23. Add a one-page rule index** (ID and a one-line summary) at the top,
+- [x] **23. Add a one-page rule index** (ID and a one-line summary) at the top,
   and change `AGENTS.md` from "read it all" to "read the index, then the
   section you touch".
 
@@ -189,3 +189,11 @@ Phase 5 follows Phase 3.
 - **Items 27–29 — open.** `src/dashboard/` is confirmed unused by
   `src/server.py` (it serves `src/pipeline/static`), not yet deleted. Which
   harness folders to keep, and the README cut, need the owner's say.
+- **2026-11-15 — Phase 3 done** (items 21–23). The standard is 740 lines (was
+  1,721): §8 is `archive_standard.yaml`, held to the code by
+  `tests/test_standard_yaml_matches_code.py`; implementation notes are in
+  `docs/ARCHIVE_STANDARD_STATUS.md`; rationale and amendment history in
+  `docs/ARCHIVE_STANDARD_RATIONALE.md`. Blocks were moved, not rewritten. Rule
+  rows still carry their own reasoning inline; trimming those is a further pass.
+  The status summary table is section-level, built from the old notes — the
+  G-rules and F8 never had a note and are marked unverified.
