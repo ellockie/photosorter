@@ -54,11 +54,12 @@ def test_a_path_that_is_not_a_module_stops_the_tool(tmp_path):
 
 
 def test_stubbing_leaves_an_already_imported_package_alone():
-    import src
-    import src.pipeline_stages
+    # Whatever is registered -- the real package, or a stub an earlier tool set --
+    # is what stays: a second call must never swap it for a fresh stub.
     tool_loader.stub_src_packages()
-    assert sys.modules["src"] is src
-    assert sys.modules["src.pipeline_stages"] is src.pipeline_stages
+    before = {name: sys.modules[name] for name, _ in tool_loader.SRC_PACKAGES}
+    tool_loader.stub_src_packages()
+    assert all(sys.modules[name] is module for name, module in before.items())
 
 
 def test_a_bare_interpreter_imports_a_leaf_without_the_stage_package():
