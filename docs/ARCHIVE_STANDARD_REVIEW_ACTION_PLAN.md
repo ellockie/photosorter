@@ -146,7 +146,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
   existing banners into a `tools/restructure/` package: console and frames,
   issues, target resolution, journal, one module per step, and the run. Do one
   section per commit, with `tests/test_restructure_archive.py` (2,722 lines)
-  split to match. The most valuable split and the riskiest, so do it after
+  split to match (done 2026-11-16). The most valuable split and the riskiest, so do it after
   Phase 3.
 - [ ] **32. One loader for tools.** The fake-`src`-package boilerplate is
   repeated in `restructure_archive.py`, `clock_tools_common.py`,
@@ -204,3 +204,10 @@ Phase 5 follows Phase 3.
   checked the import graph is acyclic. `tests/test_restructure_archive.py`
   (2,700+ lines) is **not** split yet. Item 32 (one loader for the tools) is
   still open; `restructure/base.py` now holds this tool's copy.
+- **2026-11-16 — the restructure tests are split** to match the package:
+  `tests/test_restructure_{targets,grouping_step,empty_folders,reconcile_step,
+  group_markers,console,runner}.py` (150–680 lines each) over
+  `tests/restructure_support.py`, which holds the loaded tool, the `config` and
+  `fake_grouper` fixtures and the helpers more than one file builds archives
+  with. The old file's 182 tests are the same 182, by name; bodies were moved
+  verbatim and only imports and docstrings are new.

@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from tests.test_clock_evidence import sidecar_text, write_shot
-from tests.test_restructure_archive import config, fake_grouper, run, tool  # noqa: F401 (fixtures)
+from tests.restructure_support import config, fake_grouper, run, tool  # noqa: F401 (fixtures)
 from tests.test_retime_plan import VECTORS, calibration_folder
 
 ACCEPTANCE = VECTORS["corrections"][0]["config"]

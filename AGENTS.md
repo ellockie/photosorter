@@ -115,7 +115,7 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 | Where a run's time went | `PipelineOrchestrator._close_run` | Times every stage from a `finally` (so a failed one is timed too) and ranks the slowest five |
 | `__DONT_MOVE` exclusion | `dont_move_folder_name` / `protected_intake_folders` / `is_protected` in `src/core.py` | One definition (T8); `provenance.dont_move_folder` delegates here. Excluded from BOTH the input snapshot and the safety output scan — excluding it from one side only lets a file parked there satisfy a lost input's checksum. Watched instead by `measure_folder` (stat only, never its content) |
 | Media arriving mid-run | `PipelineContext.extend_snapshot` in `src/core.py` | Merges into the safety snapshot (`snapshot_inputs` REPLACES it). Called by `upload-harvest` and `legacy-unsorted-migration` after a move succeeds, with only what actually landed — a file left behind by a collision prompt is still in Camera Uploads, which is not an output root |
-| Tests | `tests/` | Pytest; one file per engine or tool (`test_restructure_archive.py`, `test_archive_compliance.py`, `test_pipeline_core.py`, …). `test_t8_single_definition.py` and `test_taxonomy_single_source.py` hold T8 |
+| Tests | `tests/` | Pytest; one file per engine or tool (`test_restructure_*.py` — one per module of `tools/restructure/`, sharing `tests/restructure_support.py` — `test_archive_compliance.py`, `test_pipeline_core.py`, …). `test_t8_single_definition.py` and `test_taxonomy_single_source.py` hold T8 |
 
 ## ISSUE TRACKING
 

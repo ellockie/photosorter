@@ -22,7 +22,7 @@ from src.pipeline_stages.embedded_video_extraction import EmbeddedVideoExtractio
 from src.pipeline_stages.exiftool_sidecars import bundled_exiftool
 from src.pipeline_stages.grouping_names import count_media, select_media
 
-from test_restructure_archive import tool, config, fake_grouper, make_archive, run
+from tests.restructure_support import tool, config, fake_grouper, make_archive, run
 
 DAY = "2026-07-15_(Wed)__08.14.00 - Trip"
 STILL = "2026-07-15_(Wed)__08.14.00__f1.7__SG23U.jpg"

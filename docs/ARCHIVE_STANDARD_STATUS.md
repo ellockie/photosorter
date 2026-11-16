@@ -16,14 +16,14 @@ do not treat it as licence to "fix" a live archive in passing.
 | Other people's media, author markers | G1–G4, F8 | No implementation note was ever written; verify before relying on it | — | — |
 | Path | P2–P6 | Checked by step 7; P5 moved by step 8 after a prompt | `tools/archive_compliance.py` | `test_archive_compliance.py` |
 | Folder names and tails | N1–N13 | Enforced by steps 1 and 5 | `src/pipeline_stages/stamps.py`, `grouping_names.py`, `tools/canonicalise_timestamp_names.py` | `test_stamps.py`, `test_canonicalise_timestamp_names.py` |
-| Groups | C1, C1a, C2, C5–C11, C14, C16 | Maintained by step 6 | `grouping_names.py`, `tools/restructure_archive.py` | `test_group_names.py`, `test_restructure_archive.py` |
-| Groups | C3 | Reported, never fixed | step 6 | `test_restructure_archive.py` |
+| Groups | C1, C1a, C2, C5–C11, C14, C16 | Maintained by step 6 | `grouping_names.py`, `tools/restructure/group_markers.py` | `test_group_names.py`, `test_restructure_group_markers.py` |
+| Groups | C3 | Reported, never fixed | step 6 | `test_restructure_group_markers.py` |
 | Groups | C4, C12 | Step 8, under `--apply` and a prompt | `tools/archive_compliance.py` | `test_archive_compliance.py` |
 | Subfolders | S1–S7b | Enforced | `src/pipeline_stages/taxonomy.py`, `duplicates_folder` in `tools/restructure_archive.py` | `test_taxonomy_single_source.py` |
 | Subfolders | S8 `__NAS_DUPLICATES` | **Not built** — only the name exists | `docs/NAS_ARCHIVE_INDEX_DESIGN.md` | — |
-| Parking areas | H1–H11 | Enforced | `src/pipeline_stages/parking.py` | `test_restructure_archive.py` |
+| Parking areas | H1–H11 | Enforced | `src/pipeline_stages/parking.py` | `test_restructure_empty_folders.py` |
 | Legacy containers | L1–L5 | Enforced | `migrate_legacy_containers` in `companion_matching.py` | `test_legacy_container_migration.py` |
-| Videos | V1–V12 | Enforced; `__EST__` is reserved and nothing writes it | `folder_sorting.py`, `legacy_videos.py`, step 8 | `test_restructure_archive.py`, `test_e2e_pipeline.py` |
+| Videos | V1–V12 | Enforced; `__EST__` is reserved and nothing writes it | `folder_sorting.py`, `legacy_videos.py`, step 8 | `test_restructure_reconcile_step.py`, `test_e2e_pipeline.py` |
 | Siblings, low resolution | F9, F10 | Enforced; mismarked pairs repaired by step 8 | `siblings.py`, `src/utils/dimensions.py` | `test_siblings.py`, `test_archive_compliance.py` |
 | Capture time | K1–K11 | Enforced | `timezone_engine.py`, `retime_plan.py`, restructure step 0 | `tests/fixtures/time_vectors.json` and the timezone tests |
 | Sidecars and companions | X1–X16 | Enforced by the restructure tool; nothing writes a preview during a live ingest yet | `companion_matching.py`, `embedded_videos.py` | `test_sidecar_placement.py`, `test_companion_reconciliation.py`, `test_embedded_videos.py` |

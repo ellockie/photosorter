@@ -10,7 +10,7 @@ import pytest
 # dependency-free package stubs. Other test modules exercise the real package.
 import src.pipeline_stages
 
-from test_restructure_archive import tool, config, fake_grouper, make_archive, run
+from tests.restructure_support import tool, config, fake_grouper, make_archive, run
 
 
 def write(path, content=b"photo"):
