@@ -23,7 +23,7 @@ def timezone(tmp_path, monkeypatch, config):  # noqa: F811
 
     def write(data):
         path.write_text(json.dumps(data), encoding="utf-8")
-    monkeypatch.setattr(tool, "TIMEZONE_PATH", path)
+    monkeypatch.setattr(tool.retime_step, "TIMEZONE_PATH", path)
     write(ACCEPTANCE)
     return write
 

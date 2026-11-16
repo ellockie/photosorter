@@ -104,7 +104,7 @@ def config(monkeypatch, fake_grouper):
     monkeypatch.setattr(tool.canonicalise, "_config", lambda: settings)
     # Step 0 reads the repo's timezone.json; a test archive must not be re-timed
     # by whatever the user has recorded there.
-    monkeypatch.setattr(tool, "TIMEZONE_PATH", tool.REPO_ROOT / "tests" / "fixtures" / "no_timezone.json")
+    monkeypatch.setattr(tool.retime_step, "TIMEZONE_PATH", tool.REPO_ROOT / "tests" / "fixtures" / "no_timezone.json")
     return settings
 
 
@@ -346,7 +346,7 @@ def test_a_year_that_stops_does_not_stop_the_years_after_it(tmp_path, config,
         entered.append(run_state.target.name)
         return 2 if run_state.target.name == "2019" else 0
 
-    monkeypatch.setattr(tool, "STEPS",
+    monkeypatch.setattr(tool.runner, "STEPS",
                         [(1, "Canonicalise names", stop_on_2019, None)])
     assert run(str(root), "--year", "ALL", "--steps", "1") == 2
     assert entered == ["2019", "2026"]
@@ -368,7 +368,7 @@ def test_year_all_asks_about_a_network_root_once_not_once_per_year(
         asked.append(question)
         return True
 
-    monkeypatch.setattr(tool, "confirm", record)
+    monkeypatch.setattr(tool.runner, "confirm", record)
     assert run(str(root), "--year", "ALL", "--apply", "--steps", "1") == 0
     assert len(asked) == 1
     assert "3 year tree(s)" in asked[0]
@@ -381,7 +381,7 @@ def test_a_single_year_still_asks_for_itself(tmp_path, config, monkeypatch):
     monkeypatch.setattr(tool.canonicalise, "drive_is_network", lambda path: True)
     asked = []
     monkeypatch.setattr(
-        tool, "confirm",
+        tool.runner, "confirm",
         lambda question, assume_yes, colour, report: asked.append(question) or False)
     assert run(str(root / "2026"), "--apply", "--steps", "1") == 2
     assert len(asked) == 1
@@ -2735,3 +2735,29 @@ def test_a_folder_holding_only_its_hash_manifest_is_parked_as_empty(tmp_path, co
     parked = july_of(root) / PARKING / "2026-07-15_(Wed)__00.00.00 - __TO_SPLIT__(f=1_EMPTY)"
     assert (parked / "__HASHES" / "manifest.tsv").is_file()     # moved, never deleted (T1)
     assert not folder.exists()
+
+
+def test_the_front_door_re_exports_every_name_its_parts_define():
+    """``restructure_archive.py`` is a facade over the ``restructure`` package.
+
+    Callers, the compliance checker and these tests all reach the tool through
+    it, so a name added to a part and not re-exported would be a name that
+    exists and cannot be found.
+    """
+    import ast
+
+    package = TOOL_PATH.parent / "restructure"
+    parts = sorted(path for path in package.glob("*.py") if path.stem != "__init__")
+    assert parts, "the restructure package has gone"
+    for path in parts:
+        module = getattr(tool, path.stem)
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                names = [node.name]
+            elif isinstance(node, ast.Assign):
+                names = [name.id for target in node.targets
+                         for name in ast.walk(target) if isinstance(name, ast.Name)]
+            else:
+                continue
+            for name in names:
+                assert getattr(tool, name) is getattr(module, name), (path.stem, name)

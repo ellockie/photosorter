@@ -142,7 +142,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 
 ## Phase 5 — code splits (only where it pays)
 
-- [ ] **31. `tools/restructure_archive.py` (4,113 lines).** Split along its
+- [x] **31. `tools/restructure_archive.py` (4,113 lines).** Split along its
   existing banners into a `tools/restructure/` package: console and frames,
   issues, target resolution, journal, one module per step, and the run. Do one
   section per commit, with `tests/test_restructure_archive.py` (2,722 lines)
@@ -197,3 +197,10 @@ Phase 5 follows Phase 3.
   rows still carry their own reasoning inline; trimming those is a further pass.
   The status summary table is section-level, built from the old notes — the
   G-rules and F8 never had a note and are marked unverified.
+- **2026-11-16 — item 31 done, except the test file.** `tools/restructure_archive.py`
+  is now a 460-line front door (its docstring and re-exports) over the
+  `tools/restructure/` package of thirteen modules, the largest 790 lines. Bodies
+  were moved verbatim by a script that generated only the import lines and
+  checked the import graph is acyclic. `tests/test_restructure_archive.py`
+  (2,700+ lines) is **not** split yet. Item 32 (one loader for the tools) is
+  still open; `restructure/base.py` now holds this tool's copy.
