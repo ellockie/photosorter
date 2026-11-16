@@ -2,7 +2,7 @@ import os
 
 os.environ.setdefault("PHOTO_BASE_FOLDER", r"c:\__PHOTOS")
 
-from src.main import \
+from src.legacy_cli.cli import \
     _TASK_move_result_exif_sidecar, \
     SUBFOLDER_NAMES
 

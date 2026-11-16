@@ -58,8 +58,7 @@ photosorter — Python 3.13 photo processing pipeline: rename, sort, and organis
 There are **two programs in `src/`**. The **pipeline** (`src/core/`,
 `src/pipeline_stages/`, `src/server.py`) is the current one, run with the
 dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
-(`src/main.py --cli`, `src/common/`, `src/constants/constants.py`,
-`src/folder_sorter.py`) is the older sequential `_TASK_*()` script, run by
+(`src/main.py --cli`, all of `src/legacy_cli/`) is the older sequential `_TASK_*()` script, run by
 `_photosorter.bat`; it works in `____TO_SORT` and is kept running, not extended.
 
 ## STRUCTURE
@@ -72,8 +71,8 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 │   ├── server.py           # FastAPI dashboard server (serves src/pipeline/static)
 │   ├── pipeline_stages/    # One module per stage, plus the leaf engines they share
 │   ├── utils/              # Checksums, dimensions, progress, colour, decorators
-│   ├── constants/          # months.py, camera_symbols.py (leaves); constants.py (legacy)
-│   └── common/             # Legacy CLI only
+│   ├── constants/          # months.py, camera_symbols.py, camera_uploads.py (leaves)
+│   └── legacy_cli/         # The legacy CLI: cli.py, common/, constants.py, folder_sorter.py, ...
 ├── tools/         # Stdlib-only archive maintenance tools (restructure, compliance, clocks, hashes)
 ├── tests/         # ~40 pytest files, ~920 cases, about two minutes
 ├── docs/          # NAS archive index design, handovers, the review action plan
@@ -92,13 +91,13 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 | Stage order | `src/pipeline_stages/default.py` | `build_default_stages` |
 | Name grammars (T8) | `src/pipeline_stages/stamps.py`, `grouping_names.py`, `taxonomy.py`, `parking.py` | Leaf modules; the one definition of each grammar |
 | Legacy CLI: task sequence | `src/main.py` | Sequential `_TASK_*()` calls (`--cli`) |
-| Legacy CLI: EXIF extraction & file rename | `src/common/common.py` | ~740 lines |
-| Legacy CLI: paths & camera symbols | `src/constants/constants.py` | `PHOTO_BASE_FOLDER` env var required |
-| Legacy CLI: global counters | `src/common/globals.py` | Mutable module-level state |
-| Legacy CLI: folder sorting into year/month | `src/folder_sorter.py` | `ReadyPhotosFolderMover` class |
+| Legacy CLI: EXIF extraction & file rename | `src/legacy_cli/common/common.py` | ~740 lines |
+| Legacy CLI: paths & camera symbols | `src/legacy_cli/constants.py` | `PHOTO_BASE_FOLDER` env var required; the three values the pipeline shares are in `src/constants/camera_uploads.py` |
+| Legacy CLI: global counters | `src/legacy_cli/common/globals.py` | Mutable module-level state |
+| Legacy CLI: folder sorting into year/month | `src/legacy_cli/folder_sorter.py` | `ReadyPhotosFolderMover` class |
 | Camera-upload separation | `src/move_other_images.py`, `src/other_image_classifier.py` | Used by the legacy CLI **and** by pipeline stages of the same name |
-| Photo selection/copying | `src/photo_folder_copier.py` | Marker-based selective copy; standalone |
-| HDR cluster detection | `src/sortHDRfiles (cleaner).py` | Python 2 legacy, standalone |
+| Photo selection/copying | `src/legacy_cli/photo_folder_copier.py` | Marker-based selective copy; standalone |
+| HDR cluster detection | `src/legacy_cli/sortHDRfiles (cleaner).py` | Python 2 legacy, standalone |
 | Archive maintenance tools | `tools/` | Stdlib-only; run on a bare interpreter. `tools/tool_loader.py` is the one definition of how they reach `src` (`load_by_path` for a leaf module, `import_src` for one with project imports) — never write another loader; `tests/test_tool_loader.py` fails if one appears |
 | Restructuring an archive | `tools/restructure_archive.py` | The front door, steps 0–8 (re-time, canonicalise, reconcile, group, reconcile, canonicalise, mark groups, check, fix); `_restructure_archive.bat` / `.ps1` at the root |
 | The restructure tool's parts | `tools/restructure/` | One module per concern, imported in one direction: `base` (paths, loaded engines) → `console` → `issues` → `targets` → `journal` → the steps (`grouping_step`, `reconcile_step`, `empty_folders`, `canonicalise_step`, `group_markers`, `compliance_step`, `retime_step`) → `runner` (step table, `Run`, command line, `main`). `restructure_archive.py` re-exports every name; a test patching a module-level name must patch it on the part that owns it (`tool.runner.confirm`, `tool.retime_step.TIMEZONE_PATH`) |
@@ -140,9 +139,10 @@ docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 
 ## CONVENTIONS — LEGACY CLI
 
+- **One import root**: always `src.<...>`; a bare `common.x` / `constants.x` fails `tests/test_legacy_cli_package.py`. Nothing outside `src/legacy_cli/` imports it at load time
 - Task functions **must** be named `_TASK_*()` — enforced at runtime by `verify_if_function_is_a_task`
 - Every task gets `@print_current_task_name` + `@display_timing` decorators
-- Global state lives in `common/globals.py` as bare module variables
+- Global state lives in `legacy_cli/common/globals.py` as bare module variables
 - Imports use explicit multi-line `from X import Y` (one per line with `\`)
 - Print-based logging with `Colorise.*` for terminal colours
 - Bare `except:` blocks (no exception type) are accepted project-wide pattern
@@ -156,7 +156,7 @@ docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 - `print()` as logging — no structured logging anywhere
 - Mutable global counters mutated across module boundaries
 - No `if __name__ == "__main__":` guards in several modules (side effects on import)
-- Python 2 file in repo: `sortHDRfiles (cleaner).py` uses `print` statement
+- Python 2 files in repo: `legacy_cli/sortHDRfiles (cleaner).py` and `legacy_cli/rename_photo_subfolders.py` use the `print` statement
 
 ## COMMANDS
 

@@ -43,20 +43,15 @@ def test_every_pipeline_checksum_name_is_the_one_function():
     assert _default_checksum is checksums.file_md5
 
 
-def test_the_legacy_cli_reads_the_same_source_file():
-    """``common/common.py`` runs with ``src`` on sys.path, so it spells the
-    module ``utils.checksums`` where the pipeline spells it
-    ``src.utils.checksums``. Two module objects, one file on disk -- the same
-    arrangement ``constants.py`` has with ``months.py``, and all T8 asks for.
+def test_the_legacy_cli_uses_the_same_function():
+    """The legacy CLI used to spell the module ``utils.checksums`` where the
+    pipeline spells it ``src.utils.checksums`` -- two module objects, one file on
+    disk. With one import root it is the one function, which is stronger than
+    anything T8 asks for.
     """
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    try:
-        from common.common import file_md5 as legacy_file_md5
-    finally:
-        sys.path.pop(0)
+    from src.legacy_cli.common.common import file_md5 as legacy_file_md5
 
-    assert (Path(inspect.getsourcefile(legacy_file_md5)).resolve()
-            == Path(inspect.getsourcefile(checksums.file_md5)).resolve())
+    assert legacy_file_md5 is checksums.file_md5
 
 
 def test_no_module_hashes_a_file_of_its_own():

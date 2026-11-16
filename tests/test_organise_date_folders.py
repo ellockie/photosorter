@@ -1,5 +1,5 @@
 # from organise_date_folders import process_date
-from src import organise_date_folders as odf
+from src.legacy_cli import organise_date_folders as odf
 import pytest
 
 

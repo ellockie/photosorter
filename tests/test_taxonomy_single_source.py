@@ -147,7 +147,7 @@ def test_month_folders_have_one_definition():
     import it.
     """
     from src.constants import months
-    from src.constants.constants import MONTH_FOLDERS as via_constants
+    from src.legacy_cli.constants import MONTH_FOLDERS as via_constants
     from src.pipeline_stages.legacy import MONTH_FOLDERS as via_legacy
 
     assert via_constants is months.MONTH_FOLDERS

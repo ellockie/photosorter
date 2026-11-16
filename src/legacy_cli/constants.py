@@ -26,7 +26,9 @@ TESTING_MODE = False
 # folder names
 PHOTO_BASE_FOLDER = os.environ["PHOTO_BASE_FOLDER"]
 
-CAMERA_UPLOADS_PATH = os.path.normpath("c:/Users/luxxa/Dropbox/Camera Uploads")
+from src.constants.camera_uploads import (  # noqa: E402,F401  (re-export)
+    CAMERA_UPLOADS_PATH, MY_CAMERA_SYMBOLS, SUBROUTINE_LOG_INDENTATION,
+)
 FOLDER_TO_BE_SORTED = "____TO_SORT"
 FOLDER_TO_BE_SORTED_FULL_PATH = join(PHOTO_BASE_FOLDER, FOLDER_TO_BE_SORTED)
 PATHS = {
@@ -101,17 +103,6 @@ PATH_TO_REPORT = "REPORT.txt"
 RAW_MARKER_STR = "RAW__"
 # The table lives in a leaf module so tools can read it (T8); re-exported here.
 from src.constants.camera_symbols import KNOWN_CAMERAS_SYMBOLS  # noqa: E402,F401
-MY_CAMERA_SYMBOLS = [
-    "Canon PowerShot G6",
-    "FC7303",
-    "Galaxy S23 Ultra",
-    "ILCE-5000",
-    "ILCE-7RM2",
-    "ILCE-7RM5",
-    "SM-G965F",
-    "SM-S9080",
-]
-
 EXTENSION_RAW_ARW = ".arw"
 EXTENSION_RAW_CR2 = ".cr2"
 EXTENSION_RAW_CRW = ".crw"
@@ -173,7 +164,7 @@ PHOTO_SELECTION_COPIER = {
 # Month folder names live in one place (ARCHIVE_STANDARD.md P3/T8);
 # re-exported here so the legacy CLI keeps importing them from where it
 # always has.
-from .months import MONTH_FOLDERS  # noqa: F401  (re-export)
+from src.constants.months import MONTH_FOLDERS  # noqa: F401  (re-export)
 
 INDENT_VERY_SMALL = "         "
 INDENT_SMALL = "             "
@@ -182,7 +173,6 @@ INDENT_2_TABS = "\t\t"
 NEWLINE_AND_INDENT_1_TAB = "\n\t"
 NEWLINE_AND_INDENT_2_TABS = "\n\t\t"
 TWO_NEWLINES = "\n\n"
-SUBROUTINE_LOG_INDENTATION = " " * 20
 pattern_name = "*.*"
 crw_pattern = "*.CRW"
 COMMAND_LINE_OPTION_GENERATE_EXIFS = "generate-exifs"

@@ -1,8 +1,8 @@
 import os
 
-from constants.constants import READY_PHOTOS_SOURCE_FOLDER_FULL_PATH, PHOTO_BASE_FOLDER, MONTH_FOLDERS, FOLDER_ORGANISER_WORKING_FOLDER
+from src.legacy_cli.constants import READY_PHOTOS_SOURCE_FOLDER_FULL_PATH, PHOTO_BASE_FOLDER, MONTH_FOLDERS, FOLDER_ORGANISER_WORKING_FOLDER
 # from folder_sorter import ReadyPhotosFolderMover
-from common.common import create_folders_subfolder
+from src.legacy_cli.common.common import create_folders_subfolder
 
 WORKING_FOLDER = "___WORKING_FOLDER"
 TEST_DATE = "2018-10-01"

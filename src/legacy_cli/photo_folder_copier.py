@@ -1,6 +1,6 @@
-from constants.constants import PHOTO_SELECTION_COPIER
-from photo_util_folder_copier import FolderCopier
-from photo_util_folder_parser import FolderParser
+from src.legacy_cli.constants import PHOTO_SELECTION_COPIER
+from src.legacy_cli.photo_util_folder_copier import FolderCopier
+from src.legacy_cli.photo_util_folder_parser import FolderParser
 
 
 def main():

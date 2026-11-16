@@ -7,7 +7,7 @@ import shutil
 
 from PIL import Image, UnidentifiedImageError
 
-from utils.colorise import Colorise
+from src.utils.colorise import Colorise
 
 
 PHOTO_FOLDER = "_POTENTIAL_PHOTOS"

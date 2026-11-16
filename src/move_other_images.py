@@ -7,8 +7,8 @@ import sys
 
 import exiftool
 
-from utils.colorise import Colorise
-from constants.constants import CAMERA_UPLOADS_PATH, SUBROUTINE_LOG_INDENTATION, MY_CAMERA_SYMBOLS
+from src.utils.colorise import Colorise
+from src.constants.camera_uploads import CAMERA_UPLOADS_PATH, SUBROUTINE_LOG_INDENTATION, MY_CAMERA_SYMBOLS
 
 '''
     Install correct exiftool wrapper via:

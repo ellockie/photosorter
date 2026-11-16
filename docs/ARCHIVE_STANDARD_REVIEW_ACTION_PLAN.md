@@ -155,7 +155,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
 - [x] **33. `src/core.py` (1,909 lines).** Split into config, filesystem
   operations, collision resolver and safety validation, with `core`
   re-exporting. Worth doing only when next working in it.
-- [ ] **34. Legacy CLI.** `src/main.py`, `common/`, `constants/constants.py`,
+- [x] **34. Legacy CLI.** `src/main.py`, `common/`, `constants/constants.py`,
   `folder_sorter.py` and the `photo_util_*` scripts force two import roots
   (`common.common` and `src.common`). If it is no longer run, move it under
   `src/legacy_cli/`; `other_image_classifier.py` and `move_other_images.py`
@@ -229,3 +229,15 @@ Phase 5 follows Phase 3.
   guard patches every part that binds a file primitive (checked by mutation:
   the new tests fail if it does not). Item 34 (legacy CLI) and 12, 17, 27-29
   remain open.
+- **2026-11-16 — item 34 done.** The legacy CLI is `src/legacy_cli/`
+  (`cli.py` holds the `_TASK_*` functions split out of `main.py`; `common/`,
+  `constants.py`, `decorators.py`, `folder_sorter.py` and the photo utilities
+  moved verbatim). `src/main.py` is only the entry point and imports the legacy
+  package when `--cli` is given. All imports go through `src.`; `src` is no
+  longer on the test `pythonpath`. `CAMERA_UPLOADS_PATH`, `MY_CAMERA_SYMBOLS` and
+  `SUBROUTINE_LOG_INDENTATION` moved to the leaf `src/constants/camera_uploads.py`
+  so the two shared modules no longer need `PHOTO_BASE_FOLDER`. Found on the way:
+  `rename_photo_subfolders.py` is a second Python 2 script (it did not compile
+  before either). Behaviour change: `--ui` no longer imports the legacy modules,
+  so it no longer needs the `PHOTO_BASE_FOLDER` variable set before start-up
+  (the chosen root is still exported before the stages load).

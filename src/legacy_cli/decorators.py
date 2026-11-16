@@ -2,9 +2,9 @@ import inspect
 import re
 import time
 
-from constants.constants import INDENT_2_TABS
-from utils.colorise import Colorise
-from common.globals import COUNTERS
+from src.legacy_cli.constants import INDENT_2_TABS
+from src.utils.colorise import Colorise
+from src.legacy_cli.common.globals import COUNTERS
 
 
 def print_current_task_name(fn):

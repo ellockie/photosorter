@@ -8,9 +8,9 @@ import time
 import winsound
 import dateutil.parser
 
-from common.globals import COUNTERS, FULL_PATH_SUBFOLDER, created_folders, file_info_array
-from utils.checksums import file_md5
-from constants.constants import \
+from src.legacy_cli.common.globals import COUNTERS, FULL_PATH_SUBFOLDER, created_folders, file_info_array
+from src.utils.checksums import file_md5
+from src.legacy_cli.constants import \
     COMMAND_LINE_OPTION_GENERATE_EXIFS, \
     DAY_DIVISION_TIME, \
     EXIF_EXTENSION, \
@@ -49,8 +49,8 @@ from constants.constants import \
     SUBFOLDER_UNSUPPORTED_EXT, \
     SUBROUTINE_LOG_INDENTATION, \
     TWO_NEWLINES
-from utils.colorise import Colorise
-from utils.decorators import display_timing, print_current_task_name
+from src.utils.colorise import Colorise
+from src.legacy_cli.decorators import display_timing, print_current_task_name
 
 
 # --------------   FUNCTIONS   -----------------
