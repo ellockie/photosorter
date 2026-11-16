@@ -126,7 +126,6 @@ Exit codes: 0 = nothing left to do, 1 = changes pending or failures, 2 = error.
 import argparse
 import ctypes
 import datetime
-import importlib.util
 import json
 import os
 import re
@@ -134,6 +133,11 @@ import shutil
 import sys
 import time
 from pathlib import Path
+
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+from tool_loader import load_by_path  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -233,21 +237,11 @@ def rename_report(source, target, key, note, enabled):
     return "\n".join(lines)
 
 
-def load_leaf_module(name, path):
-    """Load a name-grammar module without importing the stage package."""
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise SystemExit("Cannot load the name grammar from %s" % path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-stamps = load_leaf_module("photosorter_stamps", STAMPS_MODULE_PATH)
-grouping = load_leaf_module("photosorter_grouping_names", GROUPING_MODULE_PATH)
+stamps = load_by_path("photosorter_stamps", STAMPS_MODULE_PATH)
+grouping = load_by_path("photosorter_grouping_names", GROUPING_MODULE_PATH)
 # The taxonomy is a leaf too (standard library only), and is where the folders
 # whose files are not files of the event are named (M9, T8).
-taxonomy = load_leaf_module("photosorter_taxonomy", TAXONOMY_MODULE_PATH)
+taxonomy = load_by_path("photosorter_taxonomy", TAXONOMY_MODULE_PATH)
 
 
 # --------------------------------------------------------------------------

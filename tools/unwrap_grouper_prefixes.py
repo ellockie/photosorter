@@ -59,26 +59,20 @@ Exit codes: 0 = nothing left to do, 1 = changes pending or failures, 2 = error.
 
 import argparse
 import datetime
-import importlib.util
 import json
 import os
 import re
 import sys
 from pathlib import Path
 
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+from tool_loader import load_by_path  # noqa: E402
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CANONICALISE_TOOL_PATH = REPO_ROOT / "tools" / "canonicalise_timestamp_names.py"
-
-
-def load_module(name, path):
-    """Load a module by file path, without importing its package."""
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise SystemExit("Cannot load %s" % path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 # The canonicaliser is this tool's library of path-safety primitives --
@@ -86,7 +80,7 @@ def load_module(name, path):
 # rename_path, the retry convention, the report colours and the journal format.
 # One definition of each, in the tool that already had to get them right for
 # the same targets (T8).
-canonicalise = load_module("canonicalise_timestamp_names", CANONICALISE_TOOL_PATH)
+canonicalise = load_by_path("canonicalise_timestamp_names", CANONICALISE_TOOL_PATH)
 stamps = canonicalise.stamps
 grouping = canonicalise.grouping
 

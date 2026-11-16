@@ -369,7 +369,7 @@ from ``src/pipeline_stages/companion_matching.py`` -- without going through
 ``import src.pipeline_stages...``, because that package's ``__init__`` imports
 every pipeline stage (exiftool, dashboard, converters) and a maintenance tool
 must run on a bare interpreter with none of that installed. See
-``load_leaf_package`` for how the last of those is reached.
+``tool_loader.import_src`` for how the last of those is reached.
 
 Usage:
     python tools/restructure_archive.py [TARGET] [--year YYYY|ALL] [--apply]
@@ -399,7 +399,7 @@ from restructure.base import (
     ALL_YEARS, CANONICALISE_TOOL_PATH, CONFIRM_WORD, FAILED, GROUPER_LAUNCH_MODULE_PATH, OK,
     PENDING, PIPELINE_STAGES_DIR, REPO_ROOT, SKIPPED, STANDARD_PATH, TO_SPLIT_MARKER,
     YEAR_FOLDER_RE, canonicalise, colourise, dimensions, embedded_videos, exif_sidecars,
-    extended_path, grouper, inside, legacy_videos, load_leaf_package, load_module, matching,
+    extended_path, grouper, inside, legacy_videos, matching,
     parking, path_key, siblings, taxonomy,
 )  # noqa: E402,F401
 from restructure.console import (

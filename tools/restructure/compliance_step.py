@@ -6,15 +6,17 @@ hands it the tool's functions and turns its failures into a reported outcome.
 
 import types
 
+from tool_loader import load_by_path
+
 from .base import (
-    FAILED, REPO_ROOT, STANDARD_PATH, load_module,
+    FAILED, REPO_ROOT, STANDARD_PATH,
 )
 
 # --------------------------------------------------------------------------
 # Steps 7 and 8 -- compliance with the archive standard
 # --------------------------------------------------------------------------
 
-compliance = load_module("archive_compliance", REPO_ROOT / "tools" / "archive_compliance.py")
+compliance = load_by_path("archive_compliance", REPO_ROOT / "tools" / "archive_compliance.py")
 
 
 def _tool_api():

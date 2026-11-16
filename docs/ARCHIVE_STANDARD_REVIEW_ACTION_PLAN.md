@@ -148,7 +148,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
   section per commit, with `tests/test_restructure_archive.py` (2,722 lines)
   split to match (done 2026-11-16). The most valuable split and the riskiest, so do it after
   Phase 3.
-- [ ] **32. One loader for tools.** The fake-`src`-package boilerplate is
+- [x] **32. One loader for tools.** The fake-`src`-package boilerplate is
   repeated in `restructure_archive.py`, `clock_tools_common.py`,
   `write_hash_manifests.py`, `canonicalise_timestamp_names.py` and
   `unwrap_grouper_prefixes.py`. Move it to a single `tools/_loader.py`.
@@ -211,3 +211,12 @@ Phase 5 follows Phase 3.
   `fake_grouper` fixtures and the helpers more than one file builds archives
   with. The old file's 182 tests are the same 182, by name; bodies were moved
   verbatim and only imports and docstrings are new.
+- **2026-11-16 — item 32 done.** `tools/tool_loader.py` (stdlib only) holds
+  `load_by_path`, `stub_src_packages` and `import_src`; the canonicaliser,
+  `unwrap_grouper_prefixes`, `clock_tools_common`, `write_hash_manifests` and
+  `restructure/base` use it, and each puts its own folder on `sys.path` first.
+  `tests/test_tool_loader.py` fails if a tool defines its own loader.
+  `archive_compliance.py`, `clock_evidence_report.py` and
+  `timezone_visualiser.py` needed no change (they import through a stub their
+  caller already set). Item 5 of the 'defined more than once' list in the
+  standard (§7) is unaffected: that is about `file_md5`.

@@ -7,33 +7,18 @@ appear under more than one root into one entry, as the visualiser shows them.
 """
 
 import datetime
-import importlib
-import importlib.machinery
-import importlib.util
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+from tool_loader import REPO_ROOT, import_src  # noqa: E402
 
 
-def load_src():
-    """Make ``src`` importable as stub packages, leaving their ``__init__`` unrun."""
-    for name, folder in (
-        ("src", REPO_ROOT / "src"),
-        ("src.pipeline_stages", REPO_ROOT / "src" / "pipeline_stages"),
-    ):
-        if name in sys.modules:
-            continue
-        spec = importlib.machinery.ModuleSpec(name, None, is_package=True)
-        module = importlib.util.module_from_spec(spec)
-        module.__path__ = [str(folder)]
-        sys.modules[name] = module
-
-
-load_src()
-core = importlib.import_module("src.core")
-engine = importlib.import_module("src.pipeline_stages.timezone_engine")
-clock_readings = importlib.import_module("src.pipeline_stages.clock_readings")
+core = import_src("src.core")
+engine = import_src("src.pipeline_stages.timezone_engine")
+clock_readings = import_src("src.pipeline_stages.clock_readings")
 
 
 def load_config(config_path=None, timezone_path=None) -> dict:

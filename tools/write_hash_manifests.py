@@ -22,14 +22,15 @@ behind a stub ``src.pipeline_stages`` package.
 
 import argparse
 import datetime
-import importlib
-import importlib.machinery
-import importlib.util
 import json
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+from tool_loader import REPO_ROOT, import_src  # noqa: E402
+
 CONFIG_PATH = REPO_ROOT / "config.json"
 LOGS_FOLDER = "__LOGS"
 JOURNAL_PREFIX = "_hash_manifests_journal_"
@@ -37,17 +38,7 @@ JOURNAL_PREFIX = "_hash_manifests_journal_"
 
 def load_engine():
     """The manifest engine, with ``src``'s package ``__init__`` files left unrun."""
-    for name, folder in (
-        ("src", REPO_ROOT / "src"),
-        ("src.pipeline_stages", REPO_ROOT / "src" / "pipeline_stages"),
-    ):
-        if name in sys.modules:
-            continue
-        spec = importlib.machinery.ModuleSpec(name, None, is_package=True)
-        module = importlib.util.module_from_spec(spec)
-        module.__path__ = [str(folder)]
-        sys.modules[name] = module
-    return importlib.import_module("src.pipeline_stages.hash_manifest")
+    return import_src("src.pipeline_stages.hash_manifest")
 
 
 def load_taxonomy_overrides() -> dict:
