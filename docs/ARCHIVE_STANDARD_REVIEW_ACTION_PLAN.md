@@ -129,7 +129,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
   - `_photomover.bat` calls `photo_mover_from_ready.py`, which does not exist.
   - `setup_venv.bat` and `activate_venv.bat` hardcode a venv path.
   - `rearchitecture_ChatGPT-4o-2024-08-08.md` is an old planning note.
-- [ ] **27. `src/dashboard/` looks unused**; the README names
+- [x] **27. `src/dashboard/` looks unused**; the README names
   `src/pipeline/static/` as the dashboard. Confirm, then delete.
 - [ ] **28. Ten AI-harness folders carry identical openspec skills** (about 80
   files). Keep the ones in use.
@@ -241,3 +241,7 @@ Phase 5 follows Phase 3.
   before either). Behaviour change: `--ui` no longer imports the legacy modules,
   so it no longer needs the `PHOTO_BASE_FOLDER` variable set before start-up
   (the chosen root is still exported before the stages load).
+- **2026-11-16 — item 27 done.** `src/dashboard/` (an earlier `app.js`,
+  `index.html`, `style.css`) deleted: `src/server.py` serves
+  `src/pipeline/static`, and nothing referenced the old folder. It is in git
+  history if wanted.
