@@ -77,18 +77,22 @@ def _no_real_archive_writes(monkeypatch):
         original = getattr(core, name)
         monkeypatch.setattr(core, name, guard(name, original, path_arg_count))
 
-    # Stages import these by name at module import time, so patch the copies
-    # they already hold too.
+    # Stages, and the parts of the core itself, import these by name at module
+    # import time, so patch the copies they already hold too. ``src.core`` is a
+    # package: ``media`` and ``pipeline`` call ``safe_move``/``safe_delete``
+    # through their own bindings, which patching ``core.safe_move`` alone would
+    # leave pointing at the unguarded originals.
     import importlib
     import pkgutil
 
     import src.pipeline_stages as stages_package
 
-    for module_info in pkgutil.iter_modules(stages_package.__path__):
-        module = importlib.import_module(f"src.pipeline_stages.{module_info.name}")
-        for name in ("safe_move", "safe_rename", "safe_delete"):
-            if hasattr(module, name):
-                monkeypatch.setattr(module, name, getattr(core, name))
+    for package, path in ((core, core.__path__), (stages_package, stages_package.__path__)):
+        for module_info in pkgutil.iter_modules(path):
+            module = importlib.import_module(f"{package.__name__}.{module_info.name}")
+            for name in ("safe_move", "safe_rename", "safe_delete"):
+                if hasattr(module, name):
+                    monkeypatch.setattr(module, name, getattr(core, name))
 
     # The NAS harvest moves files with its own no-replace rename and copies
     # with its own copier (src/pipeline_stages/nas_harvest.py); guard both, so

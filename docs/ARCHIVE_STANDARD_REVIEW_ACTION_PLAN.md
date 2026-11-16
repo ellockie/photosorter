@@ -152,7 +152,7 @@ Tick items off as they are done. Item numbers are stable; cite them in commits.
   repeated in `restructure_archive.py`, `clock_tools_common.py`,
   `write_hash_manifests.py`, `canonicalise_timestamp_names.py` and
   `unwrap_grouper_prefixes.py`. Move it to a single `tools/_loader.py`.
-- [ ] **33. `src/core.py` (1,909 lines).** Split into config, filesystem
+- [x] **33. `src/core.py` (1,909 lines).** Split into config, filesystem
   operations, collision resolver and safety validation, with `core`
   re-exporting. Worth doing only when next working in it.
 - [ ] **34. Legacy CLI.** `src/main.py`, `common/`, `constants/constants.py`,
@@ -220,3 +220,12 @@ Phase 5 follows Phase 3.
   `timezone_visualiser.py` needed no change (they import through a stub their
   caller already set). Item 5 of the 'defined more than once' list in the
   standard (§7) is unaffected: that is about `file_md5`.
+- **2026-11-16 — item 33 done.** `src/core.py` is the package `src/core/`:
+  `models` 90, `config` 530, `fileops` 115, `media` 105, `context` 445,
+  `pipeline` 275, `safety` 295, `collisions` 180 lines, re-exported from
+  `src/core/__init__.py`. Bodies moved verbatim; the only code changes are
+  `project_root()` (`parents[2]`, one folder deeper) and that the config
+  module's logger is now named `src.core.config`. `tests/conftest.py`'s sandbox
+  guard patches every part that binds a file primitive (checked by mutation:
+  the new tests fail if it does not). Item 34 (legacy CLI) and 12, 17, 27-29
+  remain open.

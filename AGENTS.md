@@ -55,7 +55,7 @@ Open review items against the standard and the repo are tracked in
 
 photosorter — Python 3.13 photo processing pipeline: rename, sort, and organise digital photos by EXIF metadata. Uses exiftool for metadata extraction and Poetry for dependency management. Windows-only.
 
-There are **two programs in `src/`**. The **pipeline** (`src/core.py`,
+There are **two programs in `src/`**. The **pipeline** (`src/core/`,
 `src/pipeline_stages/`, `src/server.py`) is the current one, run with the
 dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 (`src/main.py --cli`, `src/common/`, `src/constants/constants.py`,
@@ -68,7 +68,7 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 ./
 ├── src/
 │   ├── main.py             # Entry: --ui (pipeline dashboard) or --cli (legacy)
-│   ├── core.py             # Pipeline: config, context, orchestrator, safety, collisions
+│   ├── core/               # Pipeline core, a package (see below); `from src.core import X` still works
 │   ├── server.py           # FastAPI dashboard server (serves src/pipeline/static)
 │   ├── pipeline_stages/    # One module per stage, plus the leaf engines they share
 │   ├── utils/              # Checksums, dimensions, progress, colour, decorators
@@ -88,7 +88,7 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 
 | Task | Location | Notes |
 |------|----------|-------|
-| Pipeline core | `src/core.py` | Config (`default_config`, `load_config`), `PipelineContext`, `PipelineOrchestrator`, `SafetyValidationStage`, `NameCollisionResolver` |
+| Pipeline core | `src/core/` | One module per concern, imported in one direction: `models` (states, errors, records) → `config` (`default_config`, `load_config`, `__DONT_MOVE` helpers) → `fileops` (`safe_move`, `safe_rename`, `safe_delete`) → `media` (`MediaAsset`) → `context` (`PipelineContext`) → `pipeline` (`PipelineStage`, `PipelineOrchestrator`) → `safety` (`SafetyValidationStage`) and `collisions` (`NameCollisionResolver`). Everything is re-exported from `src.core`, but **patch a name on the part that owns it**; `tests/conftest.py` guards every part that binds a file primitive, and `tests/test_core_package.py` fails if a part is missed or the layering breaks |
 | Stage order | `src/pipeline_stages/default.py` | `build_default_stages` |
 | Name grammars (T8) | `src/pipeline_stages/stamps.py`, `grouping_names.py`, `taxonomy.py`, `parking.py` | Leaf modules; the one definition of each grammar |
 | Legacy CLI: task sequence | `src/main.py` | Sequential `_TASK_*()` calls (`--cli`) |
@@ -111,10 +111,10 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 | Hash manifests (M1-M9) | `src/pipeline_stages/hash_manifest.py` + `tools/write_hash_manifests.py` | Leaf engine + stdlib CLI. Dry run stats only; `--apply` hashes, writes `__HASHES/manifest.tsv` via temp file (M6), journals under `__LOGS`. Not yet a pipeline stage or restructure step |
 | Camera clocks, trips, time zones | `src/pipeline_stages/timezone_engine.py` + `timezone.json` (repo root) | ARCHIVE_STANDARD §5.3 (K1-K11). One engine: reading + camera clock + trips + calibrations -> local stamp. Intake stage `timezone-and-travel` asks per folder (yes / yes to all / no); restructure **step 0** re-dates sorted folders via `retime_plan.py`. Read-only aids: `tools/clock_evidence_report.py`, `tools/timezone_visualiser.py` (text + HTML), `tools/time_calculator.html` (built by `tools/build_time_calculator.py`; its JS is held to the engine by `tests/fixtures/time_vectors.json`). Countries resolve via tzdata; `python -m src.list_zones` lists them |
 | Stage progress + ETA | `src/utils/progress.py` | Leaf module: `StageProgress` — the one definition of how a long stage reports where it is (bar, rate, ETA) to both the dashboard and the log. Built via `context.progress(...)` |
-| What a stage is for | `PipelineStage.description` in `src/core.py` | One sentence per stage, shown in the dashboard and logged on entry. `tests/test_stage_insights.py` fails if a stage ships without one |
+| What a stage is for | `PipelineStage.description` in `src/core/pipeline.py` | One sentence per stage, shown in the dashboard and logged on entry. `tests/test_stage_insights.py` fails if a stage ships without one |
 | Where a run's time went | `PipelineOrchestrator._close_run` | Times every stage from a `finally` (so a failed one is timed too) and ranks the slowest five |
-| `__DONT_MOVE` exclusion | `dont_move_folder_name` / `protected_intake_folders` / `is_protected` in `src/core.py` | One definition (T8); `provenance.dont_move_folder` delegates here. Excluded from BOTH the input snapshot and the safety output scan — excluding it from one side only lets a file parked there satisfy a lost input's checksum. Watched instead by `measure_folder` (stat only, never its content) |
-| Media arriving mid-run | `PipelineContext.extend_snapshot` in `src/core.py` | Merges into the safety snapshot (`snapshot_inputs` REPLACES it). Called by `upload-harvest` and `legacy-unsorted-migration` after a move succeeds, with only what actually landed — a file left behind by a collision prompt is still in Camera Uploads, which is not an output root |
+| `__DONT_MOVE` exclusion | `dont_move_folder_name` / `protected_intake_folders` / `is_protected` in `src/core/config.py` | One definition (T8); `provenance.dont_move_folder` delegates here. Excluded from BOTH the input snapshot and the safety output scan — excluding it from one side only lets a file parked there satisfy a lost input's checksum. Watched instead by `measure_folder` (stat only, never its content) |
+| Media arriving mid-run | `PipelineContext.extend_snapshot` in `src/core/context.py` | Merges into the safety snapshot (`snapshot_inputs` REPLACES it). Called by `upload-harvest` and `legacy-unsorted-migration` after a move succeeds, with only what actually landed — a file left behind by a collision prompt is still in Camera Uploads, which is not an output root |
 | Tests | `tests/` | Pytest; one file per engine or tool (`test_restructure_*.py` — one per module of `tools/restructure/`, sharing `tests/restructure_support.py` — `test_archive_compliance.py`, `test_pipeline_core.py`, …). `test_t8_single_definition.py` and `test_taxonomy_single_source.py` hold T8 |
 
 ## ISSUE TRACKING

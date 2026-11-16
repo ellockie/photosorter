@@ -213,7 +213,7 @@ The refactor introduces a staged DAG pipeline with isolated modules for each sta
 Key new modules:
 
 ```text
-src/core.py
+src/core/
 src/stages.py
 src/pipeline_stages/
 src/server.py

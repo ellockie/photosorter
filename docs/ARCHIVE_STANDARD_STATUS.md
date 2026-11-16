@@ -275,7 +275,7 @@ included — it measures loss, not review work.
 | File checksum | `src/utils/checksums.py` — `file_md5` (a leaf: standard library only) |
 | Camera clocks, trips, calibrations → local stamp (5.3) | `src/pipeline_stages/timezone_engine.py`; the record is `timezone.json` |
 | Camera model → camera symbol | `src/constants/camera_symbols.py` (a leaf) |
-| Extensions, day boundary, collision suffixes, paths | `config.json` / `src/core.py` `default_config()` |
+| Extensions, day boundary, collision suffixes, paths | `config.json` / `src/core/config.py` `default_config()` |
 
 `stamps.py` and `grouping_names.py` are deliberately **leaf modules** importing
 nothing from the project, so a maintenance tool can load one by file path without
