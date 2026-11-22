@@ -24,7 +24,7 @@ from src.core import \
 
 #: An offline network share can stall a lookup for tens of seconds; past this
 #: it counts as unreachable.
-PROBE_TIMEOUT_S = 5.0
+PROBE_TIMEOUT_S = 20.0
 
 
 @dataclass
