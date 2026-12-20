@@ -940,6 +940,32 @@ def test_ps11_reported_shapes_are_all_settled_in_one_run(tmp_path, config, capsy
     assert run(str(root), "--steps", "7") == 0
 
 
+def test_ps11_a_camera_named_sidecar_with_no_subject_anywhere_is_parked(tmp_path, config,
+                                                                        capsys):
+    """PS-11's other X1 shape: a historical camera name, upper-case extension.
+
+    ``DSC04465.JPG._exif`` names a subject no folder holds -- the shot was
+    renamed onto a stamp or never arrived -- so nothing in the archive can
+    claim it. It is reported, then parked in the month's ``__ORPHANS`` under
+    its own name (H9/H10), and the next check finds nothing left to say.
+    """
+    root = make_archive(tmp_path)
+    event = root / "2026" / "08. August" / "2026-08-08_(Sat)__16.07.24 - Redding"
+    write(event / "2026-08-08_(Sat)__16.07.24.jpg")
+    write(event / "__EXIF" / "2026-08-08_(Sat)__16.07.24.jpg._exif", b"kept")
+    orphan = write(event / "__EXIF" / "DSC04465.JPG._exif", b"camera exif")
+
+    assert run(str(root), "--steps", "7") == 1
+    assert "X1" in capsys.readouterr().out
+
+    assert run(str(root), "--steps", "8", "--apply", "--yes") == 0
+    assert not orphan.exists()
+    assert (root / "2026" / "08. August" / "__ORPHANS" / "DSC04465.JPG._exif"
+            ).read_bytes() == b"camera exif"
+    assert (event / "__EXIF" / "2026-08-08_(Sat)__16.07.24.jpg._exif").read_bytes() == b"kept"
+    assert run(str(root), "--steps", "7") == 0
+
+
 def test_a_parked_orphan_survives_every_other_step_untouched(tmp_path, config,
                                                              fake_grouper):
     """Nothing after step 8 renames, re-matches or re-parks what it parked."""
