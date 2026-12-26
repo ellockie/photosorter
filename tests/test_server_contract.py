@@ -283,3 +283,24 @@ def test_regroup_refuses_a_second_launch_while_the_grouper_is_open(client, tmp_p
     close_the_window.set()
     _runtime(client).grouper_thread.join(timeout=5)
     assert client.get("/api/pipeline/state").json()["grouper_running"] is False
+
+
+def test_the_server_stops_while_an_idle_dashboard_is_connected(client):
+    """An open page with nothing new to be told used to keep the process alive forever."""
+    import threading
+
+    uvicorn = pytest.importorskip("uvicorn")
+    websockets = pytest.importorskip("websockets.sync.client")
+    # No graceful-shutdown timeout: the socket handler itself has to let go.
+    server = uvicorn.Server(uvicorn.Config(client.app, host="127.0.0.1", port=0, log_level="error"))
+    serving = threading.Thread(target=server.run, daemon=True)
+    serving.start()
+    while not server.started:
+        serving.join(0.02)
+        assert serving.is_alive()
+    port = server.servers[0].sockets[0].getsockname()[1]
+    with websockets.connect(f"ws://127.0.0.1:{port}/ws/events") as page:
+        page.recv()
+        server.should_exit = True
+        serving.join(10)
+        assert not serving.is_alive()

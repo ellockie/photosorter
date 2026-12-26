@@ -5,6 +5,14 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- The dashboard in its own window (pywebview) instead of a browser tab: `_photosorter_window.bat`, or `--ui --window`. It remembers its size and place, asks before closing during a run, and falls back to the browser when no native window can be shown.
+
+### Fixed
+- "Stop server" no longer hangs while an idle dashboard page is connected.
+
 ## [0.3.1] - 2026-12-26
 
 ### Fixed

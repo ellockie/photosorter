@@ -27,6 +27,11 @@ def parse_args(argv=None):
         help="run the legacy command-line pipeline",
     )
     parser.add_argument(
+        "--window",
+        action="store_true",
+        help="with --ui: show the dashboard in its own window instead of the browser",
+    )
+    parser.add_argument(
         "--port",
         type=int,
         default=None,
@@ -44,7 +49,10 @@ def parse_args(argv=None):
              "Without it, --ui picks the photo root whose INBOX has media, asking "
              "when several do",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.window and not args.ui:
+        parser.error("--window needs --ui")
+    return args
 
 
 def main(argv=None):
@@ -63,7 +71,8 @@ def main(argv=None):
         os.environ["PHOTO_BASE_FOLDER"] = args.base_folder
     if args.ui:
         from src.server import run_server
-        run_server(config_path=args.config, port=args.port, base_folder=args.base_folder)
+        run_server(config_path=args.config, port=args.port, base_folder=args.base_folder,
+                   window=args.window)
         return
 
     from src.legacy_cli.cli import legacy_main

@@ -1,6 +1,6 @@
 [project]
 name = "photosorter"
-version = "0.3.1"
+version = "0.4.0"
 description = "Photo renamer and sorter"
 authors = [
     {name = "Lukasz Przewlocki",email = "ellockie@users.noreply.github.com"}
@@ -15,7 +15,8 @@ dependencies = [
     "fastapi (>=0.115.0,<1.0.0)",
     "uvicorn (>=0.30.0,<1.0.0)",
     "websockets (>=13.0,<16.0)",
-    "pillow (>=13.0.0,<14.0.0)"
+    "pillow (>=13.0.0,<14.0.0)",
+    "pywebview (>=6.2.1,<7.0.0)"
 ]
 
 [tool.poetry]

@@ -371,6 +371,16 @@ Run it manually with:
 poetry run python src\main.py --ui --port 8888
 ```
 
+### In its own window
+
+`_photosorter_window.bat` (`--ui --window`) shows the same dashboard in a native
+window (pywebview, using the Edge WebView2 runtime that Windows 11 includes)
+instead of a browser tab. The window remembers its size and place, a second
+launch brings the open window forward, closing it stops the server, and it asks
+first while a run or the grouper is still going. Its settings live in
+`%LOCALAPPDATA%\photosorter`, outside Dropbox. Where no native window can be
+shown, the dashboard opens in the browser as before.
+
 The dashboard is intended to show pipeline stage progress, logs, prompt handling, unknown camera mapping, collision resolution, and safety verification alerts.
 
 ### Every stage announces itself

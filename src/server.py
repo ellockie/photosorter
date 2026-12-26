@@ -3,6 +3,7 @@ import subprocess
 import threading
 from pathlib import Path
 
+from src import native_window
 from src.core import \
     PipelineContext, \
     PipelineMode, \
@@ -35,6 +36,8 @@ class WebDependencyError(RuntimeError):
     pass
 
 
+#: How long a stopping server waits for a request still being answered.
+SHUTDOWN_TIMEOUT_S = 5
 RESTRUCTURE_SCRIPT = Path(__file__).resolve().parent.parent / "_restructure_archive.ps1"
 
 
@@ -231,6 +234,16 @@ class PipelineRuntime:
         thread = self.grouper_thread
         return thread is not None and thread.is_alive()
 
+    def close_question(self) -> str | None:
+        """What to ask before closing the window would cut work short, if any."""
+        if self._grouper_busy():
+            return ("The grouper is still open from this dashboard.\n\n"
+                    "Close Photosorter anyway?")
+        if self.thread is not None and self.thread.is_alive():
+            return ("The pipeline is still running. Closing the window stops it where it is; "
+                    "files already moved stay where they are.\n\nStop the run and close?")
+        return None
+
     def pending_prompt(self, prompt_id: str):
         """The unanswered prompt with this id, or None."""
         with self._lock:
@@ -330,6 +343,7 @@ def create_app(config_path=None, base_folder=None):
     runtime = PipelineRuntime(config_path, base_folder)
     events = EventHub()
     app = FastAPI(title="photosorter dashboard")
+    app.state.close_question = runtime.close_question
     static_dir = Path(__file__).resolve().parent / "pipeline" / "static"
 
     @app.middleware("http")
@@ -496,7 +510,15 @@ def create_app(config_path=None, base_folder=None):
                 if signature != previous:
                     previous = signature
                     await websocket.send_json({"event": "state", "state": state})
-                await asyncio.sleep(0.4)
+                # Listening is what notices a closed page: with nothing new to
+                # send, this loop would otherwise outlive it and keep the
+                # server from ever finishing its shutdown.
+                try:
+                    message = await asyncio.wait_for(websocket.receive(), timeout=0.4)
+                except asyncio.TimeoutError:
+                    continue
+                if message["type"] == "websocket.disconnect":
+                    break
         except (WebSocketDisconnect, RuntimeError, ConnectionError):
             events.disconnect(websocket)
         finally:
@@ -526,7 +548,48 @@ def _open_browser(url: str) -> None:
         pass
 
 
-def run_server(config_path=None, host=None, port=None, base_folder=None):
+def _serve_in_window(app, server, url: str) -> None:
+    """Serve while the dashboard's own window is open; closing either ends both."""
+    # The window needs the main thread, so the server takes another one.
+    serving = threading.Thread(target=server.run, name="dashboard-server", daemon=True)
+    serving.start()
+    while not server.started:
+        serving.join(0.05)
+        if not serving.is_alive():
+            raise RuntimeError(f"The dashboard server could not start at {url}")
+
+    def close_when_stopped(close):
+        # The "Stop server" button leaves nothing for the window to show.
+        serving.join()
+        close()
+
+    try:
+        native_window.show(url, app.state.close_question, close_when_stopped)
+    except native_window.WindowUnavailable as error:
+        print(f"No native window: {error}. Opening the dashboard in the browser instead.")
+        _open_browser(url)
+        try:
+            while serving.is_alive():
+                serving.join(0.5)
+        except KeyboardInterrupt:
+            pass
+    finally:
+        server.should_exit = True
+        serving.join(10)
+
+
+def _show_running_dashboard(url: str) -> None:
+    """A native window onto a server another process runs; closing it stops nothing."""
+    if native_window.raise_existing():
+        return
+    try:
+        native_window.show(url)
+    except native_window.WindowUnavailable as error:
+        print(f"No native window: {error}. Opening the dashboard in the browser instead.")
+        _open_browser(url)
+
+
+def run_server(config_path=None, host=None, port=None, base_folder=None, window=False):
     require_fastapi()
     import uvicorn
 
@@ -541,16 +604,25 @@ def run_server(config_path=None, host=None, port=None, base_folder=None):
     # to bind a second server: the launcher can be re-run safely.
     if _server_already_running(url):
         print(f"Dashboard already running at {url} - reusing it.")
-        if open_browser:
+        if window:
+            _show_running_dashboard(url)
+        elif open_browser:
             _open_browser(url)
         return
 
     # Pass the app object directly: the "module:factory" string form cannot
     # forward config_path/base_folder to create_app.
     app = create_app(config_path, base_folder)
-    server = uvicorn.Server(uvicorn.Config(app, host=resolved_host, port=resolved_port))
+    server = uvicorn.Server(uvicorn.Config(
+        app, host=resolved_host, port=resolved_port,
+        timeout_graceful_shutdown=SHUTDOWN_TIMEOUT_S))
     # The "Stop server" button reaches this to end the serve loop.
     app.state.request_shutdown = lambda: setattr(server, "should_exit", True)
+
+    if window:
+        print(f"Dashboard at {url} (close its window to quit).")
+        _serve_in_window(app, server, url)
+        return
 
     if open_browser:
         # Open once the server is accepting connections.

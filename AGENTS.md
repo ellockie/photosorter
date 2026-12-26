@@ -78,7 +78,8 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 ├── docs/          # NAS archive index design, handovers, the review action plan
 ├── openspec/      # OpenSpec spec-driven change management
 ├── .{claude,cursor,gemini,qwen,windsurf,codex,kiro,…}/  # AI harness configs (same openspec skills)
-├── _photosorter_ui.bat     # Entry: pipeline + dashboard
+├── _photosorter_ui.bat     # Entry: pipeline + dashboard (browser)
+├── _photosorter_window.bat # Entry: the same dashboard in its own window
 ├── _photosorter.bat        # Entry: legacy CLI
 └── _restructure_archive.bat / .ps1   # Entry: tools/restructure_archive.py
 ```
@@ -88,6 +89,7 @@ dashboard by `_photosorter_ui.bat` (`src/main.py --ui`). The **legacy CLI**
 | Task | Location | Notes |
 |------|----------|-------|
 | Pipeline core | `src/core/` | One module per concern, imported in one direction: `models` (states, errors, records) → `config` (`default_config`, `load_config`, `__DONT_MOVE` helpers) → `fileops` (`safe_move`, `safe_rename`, `safe_delete`) → `media` (`MediaAsset`) → `context` (`PipelineContext`) → `pipeline` (`PipelineStage`, `PipelineOrchestrator`) → `safety` (`SafetyValidationStage`) and `collisions` (`NameCollisionResolver`). Everything is re-exported from `src.core`, but **patch a name on the part that owns it**; `tests/conftest.py` guards every part that binds a file primitive, and `tests/test_core_package.py` fails if a part is missed or the layering breaks |
+| Dashboard window | `src/native_window.py` | pywebview frame around the served page (`--ui --window`): icon, remembered place, close question. No UI of its own; the dashboard stays in `src/pipeline/static`. `_serve_in_window` in `src/server.py` ties its life to the server's |
 | Stage order | `src/pipeline_stages/default.py` | `build_default_stages` |
 | Name grammars (T8) | `src/pipeline_stages/stamps.py`, `grouping_names.py`, `taxonomy.py`, `parking.py` | Leaf modules; the one definition of each grammar |
 | Legacy CLI: task sequence | `src/main.py` | Sequential `_TASK_*()` calls (`--cli`) |
@@ -163,6 +165,8 @@ docs: settle ARCHIVE_STANDARD.md S4 subfolder set (PS-2)
 ```bash
 # Launch the pipeline with its dashboard
 _photosorter_ui.bat
+# The same, in a native window instead of the browser
+_photosorter_window.bat
 # Launch the legacy CLI
 _photosorter.bat
 
