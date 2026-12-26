@@ -5,6 +5,11 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Removed
+- Dashboard buttons **Resume** (it never restarted a paused run) and **Restart** (**Run** already resets before it starts). The REST endpoints stay (PS-16).
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed

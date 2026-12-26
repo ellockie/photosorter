@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import socket
 import threading
 import time
@@ -83,6 +84,12 @@ def test_run_endpoint_starts_pipeline_in_one_call(client):
     response = client.post("/api/pipeline/run")
     assert response.status_code == 200
     assert response.json()["event"] == "pipeline_running"
+
+
+def test_dashboard_offers_only_the_controls_that_do_something(client):
+    # Resume never restarted a run and Restart is the first half of Run (PS-16).
+    page = client.get("/").text
+    assert re.findall(r'data-action="(\w+)"', page) == ["run", "pause"]
 
 
 def test_server_shutdown_endpoint_invokes_handler():
