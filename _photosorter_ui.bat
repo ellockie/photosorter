@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-rem Single call: starts the dashboard server, opens the web UI in the browser,
+rem Single call: starts the dashboard server and a pipeline run, opens the web UI in the browser,
 rem and serves until you click "Stop server" in the dashboard (or press Ctrl+C).
 rem Re-running while a server is already up just reopens the existing dashboard.
 rem Arguments are passed on: _photosorter_window.bat adds --window.

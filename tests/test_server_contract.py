@@ -1,8 +1,15 @@
 import json
 import pathlib
+import re
+import socket
+import threading
+import time
+import urllib.request
 
 import pytest
+import uvicorn
 
+from src import server
 from src.server import WebDependencyError, create_app
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
@@ -77,6 +84,12 @@ def test_run_endpoint_starts_pipeline_in_one_call(client):
     response = client.post("/api/pipeline/run")
     assert response.status_code == 200
     assert response.json()["event"] == "pipeline_running"
+
+
+def test_dashboard_offers_only_the_controls_that_do_something(client):
+    # Resume never restarted a run and Restart is the first half of Run (PS-16).
+    page = client.get("/").text
+    assert re.findall(r'data-action="(\w+)"', page) == ["run", "pause"]
 
 
 def test_server_shutdown_endpoint_invokes_handler():
@@ -304,3 +317,77 @@ def test_the_server_stops_while_an_idle_dashboard_is_connected(client):
         server.should_exit = True
         serving.join(10)
         assert not serving.is_alive()
+
+
+def _launch(tmp_path, monkeypatch, already_running=False, window=False, **dashboard):
+    """run_server on a throwaway root and a real port; returns the runs started."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    config_path = tmp_path / "config.json"
+    config_path.write_text(json.dumps({
+        "paths": {"root_folder": str(tmp_path / "PHOTOS")},
+        "dashboard": {"open_browser": False, "port": port, **dashboard},
+    }), encoding="utf-8")
+
+    runs = []
+
+    def run_fresh(runtime):
+        # The port must already accept connections when the run starts.
+        with socket.create_connection(("127.0.0.1", port), timeout=2):
+            runs.append(runtime)
+
+    monkeypatch.setattr(server.PipelineRuntime, "run_fresh", run_fresh)
+    monkeypatch.setattr(server, "_server_already_running", lambda url: already_running)
+    real_create_app = server.create_app
+
+    def stop_once_serving(app):
+        # An answered request means startup, and any run it starts, is behind us.
+        url = f"http://127.0.0.1:{port}/api/pipeline/state"
+        while True:
+            try:
+                urllib.request.urlopen(url, timeout=5).close()
+                break
+            except OSError:
+                time.sleep(0.05)
+        app.state.request_shutdown()
+
+    def create_app_that_stops(*args):
+        app = real_create_app(*args)
+        threading.Thread(target=stop_once_serving, args=(app,), daemon=True).start()
+        return app
+
+    monkeypatch.setattr(server, "create_app", create_app_that_stops)
+    server.run_server(config_path=str(config_path), window=window)
+    return runs
+
+
+def test_launch_runs_the_pipeline_once_the_port_is_bound(tmp_path, monkeypatch):
+    assert len(_launch(tmp_path, monkeypatch)) == 1
+
+
+def test_a_window_launch_runs_the_pipeline_too(tmp_path, monkeypatch):
+    # The stand-in window stays open until the server has stopped.
+    monkeypatch.setattr(server.native_window, "show",
+                        lambda url, question, on_open: on_open(lambda: None))
+    assert len(_launch(tmp_path, monkeypatch, window=True)) == 1
+
+
+def test_auto_run_off_waits_for_the_run_button(tmp_path, monkeypatch):
+    assert _launch(tmp_path, monkeypatch, auto_run=False) == []
+
+
+def test_relaunch_does_not_run_in_the_open_dashboard(tmp_path, monkeypatch):
+    assert _launch(tmp_path, monkeypatch, already_running=True) == []
+
+
+def test_failed_bind_starts_no_run(tmp_path, monkeypatch):
+    app = server.create_app(config_path=str(tmp_path / "absent.json"))
+    runs = []
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        config = uvicorn.Config(app, host="127.0.0.1", port=taken.getsockname()[1])
+        with pytest.raises(SystemExit):
+            server._dashboard_server(config, lambda: runs.append(1)).run()
+    assert runs == []

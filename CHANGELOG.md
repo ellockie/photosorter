@@ -22,6 +22,16 @@ This project follows [Semantic Versioning](https://semver.org).
 ### Changed
 - The ExifTool stage counts sidecars as they are written, and logs a warning when none has appeared for 30 seconds.
 
+## [0.3.0] - 2026-12-26
+
+### Removed
+- Dashboard buttons **Resume** (it never restarted a paused run) and **Restart** (**Run** already resets before it starts). The REST endpoints stay (PS-16).
+
+## [0.2.0] - 2026-12-26
+
+### Changed
+- Launching the dashboard (`_photosorter_ui.bat`, `main.py --ui`) starts the pipeline at once instead of waiting for **Run**. Set `dashboard.auto_run` to `false` in `config.json` to wait for the button (PS-15).
+
 ## [0.1.1] - 2026-12-20
 
 ### Removed

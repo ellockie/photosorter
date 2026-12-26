@@ -371,6 +371,10 @@ Run it manually with:
 poetry run python src\main.py --ui --port 8888
 ```
 
+The pipeline starts as soon as the server is up; **Run** is for running it again. To
+start the dashboard without running anything, set `"auto_run": false` under `dashboard`
+in `config.json`. Launching while a dashboard is already open only reopens it: it never starts another run there.
+
 ### In its own window
 
 `_photosorter_window.bat` (`--ui --window`) shows the same dashboard in a native

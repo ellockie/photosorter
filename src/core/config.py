@@ -62,6 +62,8 @@ def default_config() -> dict:
             "host": "127.0.0.1",
             "port": DEFAULT_DASHBOARD_PORT,
             "open_browser": True,
+            # Start the pipeline as soon as the dashboard is up.
+            "auto_run": True,
         },
         "paths": {
             "root_folder": root_folder,
