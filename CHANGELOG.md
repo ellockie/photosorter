@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
+### Fixed
+- The ExifTool stage no longer crawls when another program fills the CPU: ExifTool runs at Above Normal priority instead of inheriting a lowered one from the console (also in the legacy CLI).
+- ExifTool is started again, up to three times, when it cannot load its own Perl files (`Permission denied`, a file briefly locked).
+
+### Changed
+- The ExifTool stage counts sidecars as they are written, and logs a warning when none has appeared for 30 seconds.
+
 ## [0.1.1] - 2026-12-20
 
 ### Removed

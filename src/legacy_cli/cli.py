@@ -9,6 +9,7 @@ import os
 import subprocess
 import time
 
+from src.pipeline_stages.exiftool_sidecars import EXIFTOOL_PRIORITY
 from src.legacy_cli.common.common import \
     convert_CRW, \
     create_date_folder, \
@@ -190,7 +191,9 @@ def _TASK_generate_exif_files():
                 f"%d%f.%e{EXIF_EXTENSION}",
                 full_path_of(FOLDER_UNSORTED)
                 # + "' > '" + PATH_TO_REPORT + "'"
-            ]
+            ],
+            # Never inherit a lowered priority: see exiftool_sidecars.py
+            creationflags=EXIFTOOL_PRIORITY
         )
         if exiftool_output:
             print(len(exiftool_output), exiftool_output)

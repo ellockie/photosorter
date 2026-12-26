@@ -1,6 +1,10 @@
 """ExifTool extraction shared by live ingest and archive restructuring."""
 
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from src.pipeline_stages import exiftool_sidecars
 from src.pipeline_stages.exiftool_sidecars import (
@@ -88,3 +92,66 @@ def test_this_repo_really_does_bundle_one():
     assert exiftool_sidecars.bundled_exiftool(project_root()).is_file()
     # The small launcher, so its Perl folder has to be beside it or it cannot run.
     assert (project_root() / "exiftool_files").is_dir()
+
+
+# --------------------------------------------------------------------------
+# How it runs: priority, and a Perl that could not start
+# --------------------------------------------------------------------------
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
+def test_exiftool_does_not_inherit_a_lowered_priority(tmp_path):
+    """Started from a Below Normal console on a full CPU, it wrote one sidecar
+    a minute and the stage looked hung."""
+    out = tmp_path / "priority.txt"
+    child = (
+        "import ctypes, sys; k = ctypes.windll.kernel32; "
+        "k.GetCurrentProcess.restype = ctypes.c_void_p; "
+        "k.GetPriorityClass.argtypes = [ctypes.c_void_p]; "
+        "open(sys.argv[1], 'w').write(str(k.GetPriorityClass(k.GetCurrentProcess())))"
+    )
+    parent = (
+        "import sys; from src.pipeline_stages.exiftool_sidecars import run_exiftool; "
+        "run_exiftool([sys.executable, '-c', sys.argv[1], sys.argv[2]])"
+    )
+    subprocess.run([sys.executable, "-c", parent, child, str(out)], check=True,
+                   cwd=Path(__file__).resolve().parent.parent,
+                   creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+
+    assert int(out.read_text()) == subprocess.ABOVE_NORMAL_PRIORITY_CLASS
+
+
+def counting_command(tmp_path, body):
+    """A stand-in ExifTool that records each start, then runs ``body``."""
+    log = tmp_path / "starts.log"
+    script = ("import sys; f = open(sys.argv[1], 'a+'); f.write('x'); f.seek(0); "
+              "n = len(f.read()); f.close(); " + body)
+    return [sys.executable, "-c", script, str(log)], log
+
+
+def test_a_perl_that_could_not_start_is_tried_again(tmp_path):
+    command, log = counting_command(tmp_path, "sys.exit(13 if n < 3 else 0)")
+    exiftool_sidecars.run_exiftool(command, retry_seconds=0)
+    assert log.read_text() == "xxx"
+
+
+def test_a_perl_that_never_starts_is_an_error_in_the_end(tmp_path):
+    command, log = counting_command(tmp_path, "sys.exit(13)")
+    with pytest.raises(subprocess.CalledProcessError) as caught:
+        exiftool_sidecars.run_exiftool(command, retry_seconds=0)
+    assert caught.value.returncode == 13
+    assert log.read_text() == "xxx"
+
+
+def test_unreadable_files_are_not_a_reason_to_run_again(tmp_path):
+    command, log = counting_command(tmp_path, "sys.exit(1)")
+    with pytest.raises(subprocess.CalledProcessError):
+        exiftool_sidecars.run_exiftool(command, retry_seconds=0)
+    assert log.read_text() == "x"
+
+
+def test_the_caller_hears_from_it_while_it_runs(tmp_path):
+    command, _log = counting_command(tmp_path, "import time; time.sleep(0.5)")
+    ticks = []
+    exiftool_sidecars.run_exiftool(
+        command, on_wait=lambda: ticks.append(1), poll_seconds=0.05)
+    assert ticks

@@ -45,6 +45,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.pipeline_stages.exiftool_sidecars import EXIFTOOL_PRIORITY
 from src.pipeline_stages.grouping_names import \
     configured_extensions, \
     DEFAULT_EXTRACTED_VIDEO_EXTENSIONS, \
@@ -188,7 +189,8 @@ def _run_with_argfile(command: list[str], paths, runner) -> str:
 def _default_runner(command):
     # ExifTool exits 1 when a file could not be read and 2 when every file
     # failed an -if condition; neither is a reason to stop the batch.
-    return subprocess.run(command, capture_output=True, check=False)
+    return subprocess.run(command, capture_output=True, check=False,
+                          creationflags=EXIFTOOL_PRIORITY)
 
 
 def probe(paths, exiftool: str = "exiftool", runner=None) -> set[str]:

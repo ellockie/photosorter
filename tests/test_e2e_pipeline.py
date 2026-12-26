@@ -78,7 +78,7 @@ EXIF_FIXTURES = {
 
 
 def fake_exiftool(inbox: Path):
-    def check_call(command):
+    def check_call(command, on_wait=None):
         for path in inbox.iterdir():
             fixture = EXIF_FIXTURES.get(path.name)
             if fixture is None:
@@ -143,7 +143,7 @@ def test_e2e_fixture_matrix_full_default_dag(tmp_path, monkeypatch, no_legacy_up
     test5_md5 = file_md5(inbox / "test5.jpg")
 
     monkeypatch.setattr(
-        "src.pipeline_stages.exiftool_batch.subprocess.check_call",
+        "src.pipeline_stages.exiftool_batch.run_exiftool",
         fake_exiftool(inbox),
     )
 
@@ -220,7 +220,7 @@ def test_e2e_labeled_folder_stays_separate_from_loose_files(tmp_path, monkeypatc
     (inbox / "test4.jpg").write_text("loose-photo-content", encoding="utf-8")
 
     monkeypatch.setattr(
-        "src.pipeline_stages.exiftool_batch.subprocess.check_call",
+        "src.pipeline_stages.exiftool_batch.run_exiftool",
         fake_exiftool(inbox),
     )
 

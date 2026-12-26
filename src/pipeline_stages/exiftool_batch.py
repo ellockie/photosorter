@@ -1,4 +1,5 @@
 import subprocess
+import time
 from pathlib import Path
 
 from src.core import \
@@ -8,9 +9,20 @@ from src.core import \
     safe_delete
 from src.pipeline_stages.exiftool_sidecars import \
     MAX_COMMAND_CHARS, \
+    SIDECAR_SUFFIX, \
     WRITE_FORMAT, \
     chunk_targets, \
-    exiftool_command
+    exiftool_command, \
+    EXIFTOOL_EXIT_CODES, \
+    run_exiftool
+
+# No new sidecar for this long is worth a line in the log: ExifTool normally
+# writes several a second.
+STALL_SECONDS = 30.0
+
+
+def count_sidecars(folder: Path) -> int:
+    return sum(1 for _ in folder.glob(f"*{SIDECAR_SUFFIX}"))
 
 
 class ExiftoolBatchStage(PipelineStage):
@@ -57,10 +69,10 @@ class ExiftoolBatchStage(PipelineStage):
             "-w!",
             WRITE_FORMAT,
         ]
-        # Chunked because a Windows command line has a length limit, and a
-        # chunk is the only unit of progress there is: ExifTool says nothing
-        # until the whole batch it was given returns. Counting them is the
-        # difference between "running" and "3 of 14 batches done".
+        # Chunked because a Windows command line has a length limit.
+        # ExifTool says nothing until the whole batch it was given returns.
+        # Progress inside a batch is therefore read off the disk, by counting
+        # the sidecars written so far.
         chunks = list(chunk_targets(targets))
         context.log(
             f"Running {exiftool} over {len(targets)} file(s) "
@@ -72,12 +84,31 @@ class ExiftoolBatchStage(PipelineStage):
             total=len(targets),
             unit="files",
         )
+        last_change = time.monotonic()
+
+        def report_written():
+            nonlocal last_change
+            written = min(count_sidecars(unsorted), len(targets))
+            now = time.monotonic()
+            if written > reporter.done:
+                last_change = now
+                reporter.advance(written - reporter.done)
+            elif now - last_change >= STALL_SECONDS:
+                last_change = now
+                context.log(
+                    f"ExifTool has written no new sidecar for {STALL_SECONDS:.0f}s "
+                    f"({reporter.done}/{len(targets)} so far); it is still running. "
+                    "Check Task Manager for a program using all of the CPU"
+                )
+
+        attempted = 0
         for index, chunk in enumerate(chunks, start=1):
+            attempted += len(chunk)
             reporter.set_activity(
                 "Running ExifTool", note=f"batch {index}/{len(chunks)} ({len(chunk)} files)")
             try:
-                subprocess.check_call(base_command + chunk)
-                reporter.advance(len(chunk))
+                run_exiftool(base_command + chunk, on_wait=report_written)
+                reporter.advance(max(0, attempted - reporter.done))
             except FileNotFoundError as error:
                 # WinError 206 ("filename or extension is too long") also maps
                 # to FileNotFoundError; do not mistake it for a missing binary.
@@ -87,20 +118,27 @@ class ExiftoolBatchStage(PipelineStage):
                     context.log(f"ExifTool executable not found: {exiftool}")
                 break
             except subprocess.CalledProcessError as error:
-                # Exit code 1 means some files could not be read; the sidecars
-                # for the remaining files were still written, so keep going.
-                context.log(
-                    f"ExifTool reported errors in batch {index}/{len(chunks)} "
-                    f"(exit code {error.returncode}); the readable files in it still "
-                    "got sidecars"
-                )
-                reporter.advance(len(chunk), errors=1)
+                if error.returncode in EXIFTOOL_EXIT_CODES:
+                    # Some files could not be read; the sidecars for the
+                    # remaining files were still written, so keep going.
+                    context.log(
+                        f"ExifTool reported errors in batch {index}/{len(chunks)} "
+                        f"(exit code {error.returncode}); the readable files in it "
+                        "still got sidecars"
+                    )
+                else:
+                    context.log(
+                        f"ExifTool failed on batch {index}/{len(chunks)} "
+                        f"(exit code {error.returncode}) after repeated attempts; "
+                        "files in it may have no sidecar"
+                    )
+                reporter.advance(max(0, attempted - reporter.done), errors=1)
             except OSError as error:
                 context.log(f"ExifTool batch failed: {error}")
                 break
 
         context.log(reporter.finish())
-        created = len(list(unsorted.glob("*._exif")))
+        created = count_sidecars(unsorted)
         failed = max(0, len(targets) - created)
         context.set_stage_stats(
             self.stage_id,

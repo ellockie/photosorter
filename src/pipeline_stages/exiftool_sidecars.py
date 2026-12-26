@@ -6,6 +6,7 @@ maintenance tool load them without importing ``src.core`` or the pipeline.
 """
 
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -57,6 +58,61 @@ def exiftool_command(config: dict, project_root: str | Path) -> str:
     return str(bundled) if bundled.is_file() else DEFAULT_EXIFTOOL
 
 
+# The Windows priority every ExifTool of ours runs at.
+#
+# A child of a Below Normal process inherits Below Normal, and a whole console
+# session can be put there by a process manager (Process Lasso's ProBalance
+# lowered Windows Terminal, and with it everything started from it). On an idle
+# machine that is invisible. With another program filling every core at Normal
+# -- explorer.exe did, 2026-12-26 -- ExifTool got almost no CPU at all: one
+# sidecar a minute, a stage that looked hung. One step *above* Normal, because
+# ProBalance only lowers Normal processes, and a single ExifTool is
+# single-threaded, so it can never take more than one core.
+EXIFTOOL_PRIORITY = getattr(subprocess, "ABOVE_NORMAL_PRIORITY_CLASS", 0)
+
+# ExifTool itself exits 0 or 1 (1: some files could not be read). Anything else
+# means its Perl never started -- typically "Can't locate warnings.pm:
+# Permission denied", when Dropbox or the antivirus holds one of the library
+# files for a moment. Nothing was written, so trying again is safe and works.
+EXIFTOOL_EXIT_CODES = (0, 1)
+START_ATTEMPTS = 3
+START_RETRY_SECONDS = 2.0
+POLL_SECONDS = 1.0
+
+
+def run_exiftool(command: list[str], on_wait=None,
+                 poll_seconds: float = POLL_SECONDS,
+                 retry_seconds: float = START_RETRY_SECONDS) -> None:
+    """Run one sidecar-writing ExifTool command to its end.
+
+    Raises what ``subprocess.check_call`` raises. ``on_wait`` is called about
+    once every ``poll_seconds`` while ExifTool works, so a caller can count the
+    sidecars written so far: ExifTool itself says nothing until it is done.
+    """
+    for attempt in range(1, START_ATTEMPTS + 1):
+        with subprocess.Popen(command, creationflags=EXIFTOOL_PRIORITY) as process:
+            try:
+                while True:
+                    try:
+                        code = process.wait(timeout=poll_seconds)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if on_wait is not None:
+                            on_wait()
+            except BaseException:
+                process.kill()
+                raise
+        if code in EXIFTOOL_EXIT_CODES or attempt == START_ATTEMPTS:
+            break
+        time.sleep(retry_seconds)
+    if code:
+        raise subprocess.CalledProcessError(code, command)
+
+
+def _read_output(command: list[str]) -> bytes:
+    return subprocess.check_output(command, creationflags=EXIFTOOL_PRIORITY)
+
+
 def chunk_targets(targets: list[Path],
                   budget: int = MAX_COMMAND_CHARS) -> list[list[str]]:
     """Split targets below Windows' approximately 32K command-line limit."""
@@ -85,7 +141,7 @@ def adjacent_sidecar(media: str | Path) -> Path:
 
 def read_metadata_text(target, exiftool="exiftool", runner=None) -> str:
     """Read one file's ExifTool report without creating or changing a file."""
-    runner = subprocess.check_output if runner is None else runner
+    runner = _read_output if runner is None else runner
     output = runner([str(exiftool), "-a", "-u", "-g1", str(target)])
     if isinstance(output, bytes):
         return output.decode("iso-8859-1")
@@ -137,7 +193,7 @@ def generate_adjacent_sidecars(targets, exiftool="exiftool",
     """
     targets = [Path(target) for target in targets]
     report = GenerationReport(requested=len(targets))
-    runner = subprocess.check_call if runner is None else runner
+    runner = run_exiftool if runner is None else runner
     command = [str(exiftool), "-a", "-u", "-g1", "-w", WRITE_FORMAT]
 
     for chunk in chunk_targets(targets):

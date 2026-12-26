@@ -492,10 +492,10 @@ def test_exiftool_batch_writes_sidecars_next_to_originals(monkeypatch, tmp_path)
     (inbox / "photo.jpg").write_bytes(b"jpeg-bytes")
     calls = []
 
-    def fake_check_call(command):
+    def fake_check_call(command, on_wait=None):
         calls.append(command)
 
-    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.subprocess.check_call", fake_check_call)
+    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.run_exiftool", fake_check_call)
 
     ExiftoolBatchStage().execute(context)
 
@@ -517,8 +517,8 @@ def test_exiftool_batch_chunks_large_batches_under_windows_command_limit(monkeyp
         (inbox / f"2026-07-05 17.{index // 60:02d}.{index % 60:02d}_{index}.jpg").write_bytes(b"jpeg")
     calls = []
     monkeypatch.setattr(
-        "src.pipeline_stages.exiftool_batch.subprocess.check_call",
-        lambda command: calls.append(command),
+        "src.pipeline_stages.exiftool_batch.run_exiftool",
+        lambda command, on_wait=None: calls.append(command),
     )
 
     ExiftoolBatchStage().execute(context)
@@ -536,18 +536,47 @@ def test_exiftool_batch_reports_too_long_command_line(monkeypatch, tmp_path):
     inbox.mkdir(parents=True)
     (inbox / "photo.jpg").write_bytes(b"jpeg")
 
-    def raise_too_long(command):
+    def raise_too_long(command, on_wait=None):
         error = FileNotFoundError("The filename or extension is too long")
         error.winerror = 206
         raise error
 
-    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.subprocess.check_call", raise_too_long)
+    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.run_exiftool", raise_too_long)
 
     ExiftoolBatchStage().execute(context)
 
     assert any("command line too long" in line for line in context.logs)
     assert not any("executable not found" in line for line in context.logs)
     assert context.stage_stats["exiftool-batch"]["errors"] == 1
+
+
+def test_exiftool_batch_counts_sidecars_while_exiftool_is_still_running(monkeypatch, tmp_path):
+    """One batch of 155 files used to show nothing until its very end."""
+    context = make_context(tmp_path)
+    inbox = Path(context.config["paths"]["unsorted_folder"])
+    inbox.mkdir(parents=True)
+    for name in ("a.jpg", "b.jpg"):
+        (inbox / name).write_bytes(b"jpeg")
+    seen = []
+    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.STALL_SECONDS", 0)
+
+    def fake_run(command, on_wait=None):
+        (inbox / "a.jpg._exif").write_text("x", encoding="utf-8")
+        on_wait()
+        seen.append(context.stage_progress["exiftool-batch"]["done"])
+        on_wait()
+        (inbox / "b.jpg._exif").write_text("x", encoding="utf-8")
+
+    monkeypatch.setattr("src.pipeline_stages.exiftool_batch.run_exiftool", fake_run)
+    monkeypatch.setattr("src.utils.progress.StageProgress.publish",
+                        lambda self, force=False: context.set_stage_progress(
+                            self.stage_id, self.record()))
+
+    ExiftoolBatchStage().execute(context)
+
+    assert seen == [1]
+    assert any("no new sidecar" in line for line in context.logs)
+    assert context.stage_progress["exiftool-batch"]["done"] == 2
 
 
 def test_exiftool_batch_skips_non_media_files(monkeypatch, tmp_path):
@@ -558,8 +587,8 @@ def test_exiftool_batch_skips_non_media_files(monkeypatch, tmp_path):
     (inbox / "notes.txt").write_text("notes", encoding="utf-8")
     calls = []
     monkeypatch.setattr(
-        "src.pipeline_stages.exiftool_batch.subprocess.check_call",
-        lambda command: calls.append(command),
+        "src.pipeline_stages.exiftool_batch.run_exiftool",
+        lambda command, on_wait=None: calls.append(command),
     )
 
     ExiftoolBatchStage().execute(context)

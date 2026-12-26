@@ -29,7 +29,8 @@ from src.pipeline_stages.exiftool_sidecars import \
     SIDECAR_SUFFIX, \
     WRITE_FORMAT, \
     chunk_targets, \
-    exiftool_command
+    exiftool_command, \
+    run_exiftool
 
 
 def pending_extractions(context: PipelineContext) -> list:
@@ -74,7 +75,7 @@ class ExtractedSidecarsStage(PipelineStage):
 
         for chunk in chunk_targets(targets):
             try:
-                subprocess.check_call(base_command + chunk)
+                run_exiftool(base_command + chunk)
             except FileNotFoundError as error:
                 # WinError 206 ("filename or extension is too long") also maps
                 # to FileNotFoundError; do not mistake it for a missing binary.
