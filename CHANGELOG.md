@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Changed
+- `.project_config.yml` follows config standard v4 (`run_command` says what runs).
+
 ## [0.4.0] - 2026-12-26
 
 ### Added
