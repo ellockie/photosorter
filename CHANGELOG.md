@@ -5,6 +5,11 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Changed
+- Launching the dashboard (`_photosorter_ui.bat`, `main.py --ui`) starts the pipeline at once instead of waiting for **Run**. Set `dashboard.auto_run` to `false` in `config.json` to wait for the button (PS-15).
+
 ## [0.1.1] - 2026-12-20
 
 ### Removed
