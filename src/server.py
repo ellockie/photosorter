@@ -502,6 +502,8 @@ def create_app(config_path=None, base_folder=None):
         finally:
             events.disconnect(websocket)
 
+    # run_server starts the first run through this once the port is bound.
+    app.state.start_run = runtime.run_fresh
     return app
 
 
@@ -513,6 +515,23 @@ def _server_already_running(url: str) -> bool:
             return response.status == 200
     except Exception:
         return False
+
+
+def _dashboard_server(config, on_started=None):
+    """A uvicorn server that calls *on_started* once its port is bound.
+
+    After the bind, not before: a failed bind exits the process, which would
+    kill a run already moving files on its daemon thread.
+    """
+    import uvicorn
+
+    class DashboardServer(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if self.started and on_started is not None:
+                on_started()
+
+    return DashboardServer(config)
 
 
 def _open_browser(url: str) -> None:
@@ -548,7 +567,11 @@ def run_server(config_path=None, host=None, port=None, base_folder=None):
     # Pass the app object directly: the "module:factory" string form cannot
     # forward config_path/base_folder to create_app.
     app = create_app(config_path, base_folder)
-    server = uvicorn.Server(uvicorn.Config(app, host=resolved_host, port=resolved_port))
+    # Launching is the request to run; "auto_run": false waits for the button.
+    server = _dashboard_server(
+        uvicorn.Config(app, host=resolved_host, port=resolved_port),
+        on_started=app.state.start_run if dashboard.get("auto_run", True) else None,
+    )
     # The "Stop server" button reaches this to end the serve loop.
     app.state.request_shutdown = lambda: setattr(server, "should_exit", True)
 

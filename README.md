@@ -371,6 +371,11 @@ Run it manually with:
 poetry run python src\main.py --ui --port 8888
 ```
 
+The pipeline starts as soon as the server is up; **Run** is for running it again. To
+start the dashboard without running anything, set `"auto_run": false` under `dashboard`
+in `config.json`. Launching while a dashboard is already open only reopens it in the
+browser: it never starts another run there.
+
 The dashboard is intended to show pipeline stage progress, logs, prompt handling, unknown camera mapping, collision resolution, and safety verification alerts.
 
 ### Every stage announces itself
