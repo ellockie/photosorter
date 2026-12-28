@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Changed
+- The project is now shown as "Photosorter" in the launcher.
+
 ## [0.5.0] - 2026-12-28
 
 ### Changed

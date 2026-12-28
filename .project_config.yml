@@ -1,5 +1,5 @@
 project:
-  project_name: "photosorter"
+  project_name: "Photosorter"
   vename: "photosorter"
   config_version: 4
   env_manager: "poetry"
