@@ -377,13 +377,14 @@ in `config.json`. Launching while a dashboard is already open only reopens it: i
 
 ### In its own window
 
-`_photosorter_window.bat` (`--ui --window`) shows the same dashboard in a native
+`_photosorter_ui.bat` (`--ui`) shows the dashboard in a native
 window (pywebview, using the Edge WebView2 runtime that Windows 11 includes)
-instead of a browser tab. The window remembers its size and place, a second
+instead of a browser tab; add `--browser` for the tab. The window remembers its size and place, a second
 launch brings the open window forward, closing it stops the server, and it asks
 first while a run or the grouper is still going. Its settings live in
 `%LOCALAPPDATA%\photosorter`, outside Dropbox. Where no native window can be
-shown, the dashboard opens in the browser as before.
+shown, the dashboard opens in the browser. With `"open_browser": false` under
+`dashboard` in `config.json` neither opens unless `--window` is given.
 
 The dashboard is intended to show pipeline stage progress, logs, prompt handling, unknown camera mapping, collision resolution, and safety verification alerts.
 

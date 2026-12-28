@@ -618,6 +618,8 @@ def run_server(config_path=None, host=None, port=None, base_folder=None, window=
     resolved_port = port or dashboard.get("port", 8888)
     url = f"http://{resolved_host}:{resolved_port}/"
     open_browser = dashboard.get("open_browser", True)
+    if window is None:  # no flag given: the window, unless nothing is to be opened
+        window = open_browser
 
     # If a dashboard is already serving this port, reuse it rather than failing
     # to bind a second server: the launcher can be re-run safely.

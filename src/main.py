@@ -26,10 +26,18 @@ def parse_args(argv=None):
         action="store_true",
         help="run the legacy command-line pipeline",
     )
-    parser.add_argument(
+    view = parser.add_mutually_exclusive_group()
+    view.add_argument(
         "--window",
         action="store_true",
-        help="with --ui: show the dashboard in its own window instead of the browser",
+        default=None,
+        help="with --ui: show the dashboard in its own window (the default)",
+    )
+    view.add_argument(
+        "--browser",
+        action="store_false",
+        dest="window",
+        help="with --ui: open the dashboard in the browser instead",
     )
     parser.add_argument(
         "--port",
@@ -50,8 +58,8 @@ def parse_args(argv=None):
              "when several do",
     )
     args = parser.parse_args(argv)
-    if args.window and not args.ui:
-        parser.error("--window needs --ui")
+    if args.window is not None and not args.ui:
+        parser.error("--window and --browser need --ui")
     return args
 
 

@@ -5,7 +5,10 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Changed
+- `_photosorter_ui.bat` and `main.py --ui` show the dashboard in its own window by default; `--browser` opens it in the browser as before.
 - `.project_config.yml` follows config standard v4 (`run_command` says what runs).
 
 ## [0.4.0] - 2026-12-26

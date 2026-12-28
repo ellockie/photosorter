@@ -135,6 +135,8 @@ def test_closing_asks_only_while_work_is_running():
 
 def test_window_belongs_to_the_ui_mode():
     assert entry.parse_args(["--ui", "--window"]).window
-    assert not entry.parse_args(["--ui"]).window
-    with pytest.raises(SystemExit):
-        entry.parse_args(["--cli", "--window"])
+    assert entry.parse_args(["--ui"]).window is None  # run_server: the window
+    assert entry.parse_args(["--ui", "--browser"]).window is False
+    for wrong in (["--cli", "--window"], ["--cli", "--browser"], ["--ui", "--window", "--browser"]):
+        with pytest.raises(SystemExit):
+            entry.parse_args(wrong)

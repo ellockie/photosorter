@@ -3,7 +3,7 @@ project:
   vename: "photosorter"
   config_version: 4
   env_manager: "poetry"
-  project_version: "0.4.0"
+  project_version: "0.5.0"
   python_version: "3.13.3"   # not used by the runner: Poetry picks the interpreter
   # Same launch as _photosorter.bat: poetry run python src/main.py --cli
   # (use "--ui" for the dashboard, like _photosorter_ui.bat).
