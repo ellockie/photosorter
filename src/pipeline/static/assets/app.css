@@ -144,6 +144,40 @@ dd {
   font-weight: 700;
   margin-top: 8px;
 }
+/* --- Log text styles -------------------------------------------------
+   The line's kind sets its base colour and left edge; the tok-* spans pick out
+   the values inside it. See log-format.js. */
+.log-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 3px solid transparent;
+  padding-left: 7px;
+}
+.log-description { color: #7f8470; font-style: italic; }
+.log-progress { color: #7f8470; font-size: 12px; }
+.log-item { padding-left: 20px; }
+.log-summary { color: #d8d3c0; border-left-color: #5c6b45; }
+.log-timing { color: #c3b6e8; border-left-color: #6e619c; }
+.log-heading { color: #74c7bd; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.log-success { color: #8fe394; border-left-color: #68d66f; font-weight: 600; }
+.log-warning { color: #e9c789; border-left-color: #e9c789; }
+.log-error { color: #ff8f8f; border-left-color: #ff6969; background: #3a1f1f; font-weight: 700; }
+.log-action { color: #f4f1e8; border-left-color: #4fd5d5; background: #17302f; font-weight: 700; }
+
+.tok-path, .tok-file, .tok-folder { font-family: Consolas, "Cascadia Mono", monospace; }
+.tok-path { color: #8fb7e8; }
+.tok-folder { color: #e6b08a; }
+.tok-file { color: #b9d4f5; }
+.tok-special { color: #d59ad0; }
+.tok-stage { color: #74c7bd; font-weight: 700; }
+.tok-number { color: #f4f1e8; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tok-zero { opacity: 0.55; }
+.tok-size { color: #a8d8a0; }
+.tok-rate { color: #8fae8a; }
+.tok-time { color: #c3b6e8; }
+.tok-percent { color: #4fd5d5; }
+.tok-bad { color: #ffb45c; font-weight: 700; }
+
 .stage-number {
   display: inline-block;
   width: 28px;

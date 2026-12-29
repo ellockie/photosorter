@@ -5,8 +5,12 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Changed
 - The project is now shown as "Photosorter" in the launcher.
+- The dashboard log styles lines by kind (warning, error, success, summary, progress and others) and highlights paths, folder and file names, numbers, sizes and times inside them.
+- Screenshot grouping logs which event folder is opening, out of how many and how many are left, as the last line before each grouper window.
 
 ## [0.5.0] - 2026-12-28
 

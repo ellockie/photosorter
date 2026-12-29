@@ -1,3 +1,5 @@
+import { classifyLine, tokenizeLine } from "./log-format.js";
+
 const graphEl = document.querySelector("#graph");
 const statusEl = document.querySelector("#status");
 const nowEl = document.querySelector("#now");
@@ -561,6 +563,28 @@ function renderGraph(states, stats = {}, timings = {}, progress = {}, notes = {}
   graphEl.scrollTop = scroll;
 }
 
+// Each part of a line gets its own span; textContent only, never markup, since
+// the lines carry file and folder names.
+function renderLogLine(parent, line, descriptions) {
+  // A stage announces itself with its description, which is prose, not data.
+  const kind = descriptions.has(line) ? "description" : classifyLine(line);
+  parent.className = `log-line log-${kind}`;
+  if (kind === "description") {
+    parent.textContent = line;
+    return;
+  }
+  tokenizeLine(line).forEach(({ type, text }) => {
+    if (!type) {
+      parent.append(text);
+      return;
+    }
+    const span = document.createElement("span");
+    span.className = `tok-${type}`;
+    span.textContent = text;
+    parent.appendChild(span);
+  });
+}
+
 function renderStageLog(parent, line) {
   const stageId = line.slice("Stage: ".length);
   // Number by the stage's position in the pipeline graph, so it stays stable
@@ -995,13 +1019,13 @@ function renderState(state) {
   logsEl.innerHTML = "";
   // Stage outcome is shown by the node icons, so drop the bare status lines.
   const STATUS_LINES = new Set(["Completed.", "Failed.", "Paused."]);
+  const descriptions = new Set(graph.map(node => node.description));
   (state.logs || []).filter(line => !STATUS_LINES.has(String(line).trim())).forEach(line => {
     const row = document.createElement("div");
     if (String(line).startsWith("Stage: ")) {
       renderStageLog(row, String(line));
     } else {
-      row.className = "log-line";
-      row.textContent = line;
+      renderLogLine(row, String(line), descriptions);
     }
     logsEl.appendChild(row);
   });

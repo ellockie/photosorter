@@ -114,7 +114,8 @@ def report_lost_files(context: PipelineContext, error: GrouperLostFiles) -> None
 
 
 def launch_grouper(context: PipelineContext, folder: Path,
-                   python_exe: Path, project_path: Path) -> bool:
+                   python_exe: Path, project_path: Path,
+                   position: tuple[int, int] | None = None) -> bool:
     """Open the grouper GUI on one folder, blocking until its window closes.
 
     Bracketed by a file count, taken over the folder's parent and logged both
@@ -137,6 +138,12 @@ def launch_grouper(context: PipelineContext, folder: Path,
     context.log(census_line("before", before, scope))
     for path in before.unreadable:
         context.log(f"  ! not counted: {path}")
+    if position is not None:
+        # Last line before the window: it is what stays at the bottom of the
+        # log for as long as the grouper is open.
+        number, total = position
+        context.log(f">>> GROUPING FOLDER {number} of {total} "
+                    f"({total - number} left after this one): {folder.name}")
     try:
         result = _run_grouper(python_exe, project_path, folder)
     except OSError as error:
@@ -228,13 +235,14 @@ class ScreenshotGroupingStage(PipelineStage):
         errors = 0
 
         context.log(f"Grouping {len(candidates)} event folder(s), one at a time")
-        for folder in candidates:
+        for number, folder in enumerate(candidates, 1):
             target = self._prepare_folder(context, folder, image_exts, video_exts)
             if target is None:
                 continue
             context.screenshot_grouped_folders.append(target)
             try:
-                opened = launch_grouper(context, target, python_exe, project_path)
+                opened = launch_grouper(context, target, python_exe, project_path,
+                                        position=(number, len(candidates)))
             except GrouperLostFiles as loss:
                 # The one failure that ends the run rather than the folder.
                 # Counted, said in full, and re-raised: the orchestrator marks

@@ -560,3 +560,20 @@ def test_a_hash_manifest_is_not_a_file_of_the_event(tmp_path):
     (folder / "__EXIF").mkdir()
     (folder / "__EXIF" / "shot.jpg._exif").write_text("x")
     assert not holds_no_files(folder, ignored)
+
+
+def test_the_folder_position_is_the_last_line_before_each_window(tmp_path, monkeypatch,
+                                                                grouper_install):
+    python, project = grouper_install
+    folders = [make_event_folder(tmp_path, f"2026-07-{day}_(x){PLACEHOLDER}", images=1)
+               for day in (18, 19)]
+    context = make_context(tmp_path, python=python, project=project)
+    affect(context, *folders)
+    seen = []
+    monkeypatch.setattr(subprocess, "run",
+                        lambda cmd, **k: seen.append(context.logs[-1]) or ok(cmd))
+
+    ScreenshotGroupingStage().execute(context)
+
+    assert ">>> GROUPING FOLDER 1 of 2 (1 left after this one): 2026-07-18" in seen[0]
+    assert ">>> GROUPING FOLDER 2 of 2 (0 left after this one): 2026-07-19" in seen[1]
